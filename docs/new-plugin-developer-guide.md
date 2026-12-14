@@ -217,6 +217,10 @@ The optional [Registration Builder](../RegistrationBuilder/README.md) can genera
 4. Verify that the selected registration remains present after reloading the page. The saved list is stored in a PowerSchool preference and supersedes the packaged index.
 5. Open **Student Medical Contacts Settings**, find the three fields in the available additional-field catalog, and select **Add to mappings** for the fields to show. Save the configuration. Adding one of the two group members creates the group.
 
+<!--
+![Plugin Registrations page with a registration selected](screenshots/plugin-registrations.png)
+-->
+
 If a field is missing, check the registration index, exact filename and `plugin` value, plugin installation/enabled state, and the settings page's Errors and warnings section. A missing optional registration can also be reported only in the browser console. Confirm that the fragment is included and that the browser console reports no unresolved bindings or provider-group errors.
 
 ## Step 7: Test before releasing

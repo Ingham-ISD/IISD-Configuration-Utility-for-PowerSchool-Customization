@@ -4,6 +4,8 @@
 
 IISD Configuration is a PowerSchool SIS plugin package for configuring the order of fields on the New Staff Member and Staff Demographics pages. A district settings page saves the order and additional field-mapping metadata in the PowerSchool preference `iisd_staff_demographics_config`. Footer fragments on both pages load that preference and run the shared browser script to add supported mapped controls and reorder matching form rows.
 
+![Staff Demographics settings showing field order, access options, and a column group](../screenshots/staff-demographics-settings.png)
+
 ## Package components
 In addition to the global package components, the faculty demographics module adds the following package components.
 

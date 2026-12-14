@@ -4,6 +4,8 @@
 
 IISD Configuration is a PowerSchool SIS plugin package for configuring the order of fields on the student Demographics page. A district settings page saves the order and additional field-mapping metadata in the PowerSchool preference `iisd_student_demographics_config`. Footer fragments on the student pages load that preference and run the shared browser script to add supported mapped controls and reorder matching form rows.
 
+![Student Demographics settings showing field order and an additional mapping](../screenshots/student-demographics-settings.png)
+
 ## Package components
 In addition to the global package components, the student demographics module adds the following package components.
 

@@ -2,6 +2,8 @@
 
 The Student Current Enrollment settings page configures PowerSchool's Edit Current Enrollment page, `admin/students/edittransfer1.html`, independently of student demographics. Its preference is `iisd_student_edittransfer1_config`; exports use the `student-edittransfer1` type and cannot be imported into the demographics settings.
 
+![Current Enrollment settings showing the district group](../screenshots/student-current-enrollment-settings.png)
+
 ## Upgrading an existing configuration
 
 The renamed preference is separate from the previous current enrollment preference; existing settings are not copied automatically. Older exports and registrations using the previous page key are not accepted automatically.

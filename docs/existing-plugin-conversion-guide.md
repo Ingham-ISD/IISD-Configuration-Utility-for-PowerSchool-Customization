@@ -30,7 +30,7 @@ iisdExtension_<lowercase extension name>_<lowercase field name>
 
 For example, `U_My_Students` and `Health_Note` become `iisdExtension_u_my_students_health_note`. The `<tr>` that contains a provider-authored group needs its own unique ID, different from its member IDs. Keep existing labels and input IDs where possible, and update any plugin JavaScript or CSS that depends on the old row IDs or parent structure.
 
-For faculty extension fields, provide compatible rows with the same required ID on **both** the New Staff Member and Staff Demographics fragments. Provider-authored shared horizontal rows are currently supported only on student pages. Native student fields and optional CodeSet metadata have separate rules; consult the [main README](../README.md) and [Registration Builder guide](../RegistrationBuilder/README.md).
+For faculty extension fields, provide compatible rows with the same required ID on **both** the New Staff Member and Staff Demographics fragments. Provider-authored shared horizontal rows are currently supported only on student pages. Native student fields and optional CodeSet metadata have separate rules; consult the [configuration reference](configuration-reference.md) and [Registration Builder guide](../RegistrationBuilder/README.md).
 
 ## Step 3: Adapt the page fragment
 
@@ -62,6 +62,10 @@ The optional [Registration Builder](../RegistrationBuilder/README.md) can genera
 3. Ask the administrator to open **IISD Config Settings > Plugin Registrations**, browse or enter your exact registration filename, add it, and save. Your plugin should not ship a replacement for the shared index.
 4. Verify the registration remains selected after reloading. Existing saved layouts are not automatically expanded when your plugin is installed.
 5. In the relevant IISD Configuration settings page, add the desired fields from the available catalog, set their access and order, and save. Adding a provider-group field creates its group; the provider's layout is displayed and locked.
+
+<!--
+![Plugin Registrations page with a registration selected](screenshots/plugin-registrations.png)
+-->
 
 If expected fields do not appear, check the index, filename, JSON `plugin` value, installation/enabled status, Errors and warnings section, and browser console. A missing optional registration can be logged only to the console. Also check that all member divs and their bindings are present and that the group row has the required two-cell structure.
 

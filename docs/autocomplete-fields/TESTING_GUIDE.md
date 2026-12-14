@@ -17,6 +17,10 @@
 4. Expected: Display only CodeSet entries containing "High"
 5. Verify: Filtering is case-insensitive
 
+<!--
+![Faculty Department field with filtered autocomplete suggestions](../screenshots/faculty-autocomplete.png)
+-->
+
 **Test Case 1.2: Show All Values on Focus**
 1. Click on empty Department field
 2. Expected: Dropdown appears showing all available department values
