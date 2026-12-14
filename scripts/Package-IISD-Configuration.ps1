@@ -78,11 +78,14 @@ foreach ($cacheFile in $cacheVersionFiles) {
     $path = Join-Path $projectRoot $relativePath
     $content = [System.IO.File]::ReadAllText($path)
     $oldReference = "?v=$currentVersion"
-    if ([regex]::Matches($content, [regex]::Escape($oldReference)).Count -ne $cacheFile.Count) {
-        throw "Expected exactly $($cacheFile.Count) $oldReference cache references in $relativePath."
+    $nextReference = "?v=$nextVersion"
+    $references = [regex]::Matches($content, '\?v=\d+\.\d+\.\d+')
+    if ($references.Count -ne $cacheFile.Count -or
+        @($references | Where-Object { $_.Value -ne $oldReference -and $_.Value -ne $nextReference }).Count -ne 0) {
+        throw "Expected exactly $($cacheFile.Count) cache references at $oldReference or $nextReference in $relativePath."
     }
     $originalFiles[$relativePath] = $content
-    $updatedFiles[$relativePath] = $content.Replace($oldReference, "?v=$nextVersion")
+    $updatedFiles[$relativePath] = $content.Replace($oldReference, $nextReference)
 }
 
 foreach ($relativePath in $documentationFiles) {

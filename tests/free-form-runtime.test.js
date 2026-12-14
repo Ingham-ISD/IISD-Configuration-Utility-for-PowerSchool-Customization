@@ -104,10 +104,10 @@ function $j(value) {
 }
 var errors = [];
 var console = { warn: function () {}, error: function (message) { errors.push(message); } };
-function run(page, enableWidget, restricted) {
+function run(page, enableWidget, restricted, editableTitle) {
   widgetEnabled = enableWidget;
   var title = node("select", "resolved-title", "Legacy title");
-  if (!restricted) {
+  if (!restricted && !editableTitle) {
     title.attrs["aria-readonly"] = "true";
     title.attributes.push({ name: "aria-readonly", value: "true" });
   }
@@ -130,7 +130,7 @@ function run(page, enableWidget, restricted) {
   if (restricted) config.autocompleteSettings = {};
   initializeAutocomplete();
   title = controls[0];
-  assert(title.tag === "input" && title.value === "Legacy title" && (!!title.readOnly === !restricted),
+  assert(title.tag === "input" && title.value === "Legacy title" && (!!title.readOnly === (!restricted && !editableTitle)),
     page + ": Title select conversion must preserve value and read-only state");
   assert(form.handlers.submit.length === 4, page + ": all four fields must validate on submission");
   function submit() {
@@ -145,8 +145,36 @@ function run(page, enableWidget, restricted) {
     form.capture[name](event);
     return event;
   }
-  assert(!submit(), page + ": unchanged legacy values must survive");
   if (restricted) {
+    assert(submit() && title.validity && dept.validity,
+      page + ": unchanged non-CodeSet values must block submission");
+    dept.value = "Allowed";
+    dept.handlers.input[0]();
+    title.readOnly = true;
+    assert(!submit(), page + ": a read-only legacy Title must remain submittable");
+    title.readOnly = false;
+    title.disabled = true;
+    assert(!submit(), page + ": a disabled legacy Title must remain submittable");
+    title.disabled = false;
+    assert(submit() && title.validity, page + ": an unchanged non-CodeSet Title must block submission");
+    var titleButton = node("button", "", "");
+    titleButton.type = "submit";
+    assert(capture("click", titleButton).stopped && capture("submit", form).stopped &&
+      capture("keydown", title, "Enter").stopped,
+      page + ": an unchanged non-CodeSet Title must block all submission paths");
+    title.value = "Allowed";
+    title.handlers.input[0]();
+    assert(!title.validity && !submit(), page + ": selecting a CodeSet Title must permit submission");
+    title.value = "Legacy title";
+    title.handlers.input[0]();
+    assert(title.validity && submit(), page + ": restoring the invalid Title must block submission");
+    title.value = "";
+    title.handlers.input[0]();
+    assert(!title.validity && !submit(), page + ": a blank Title must be accepted");
+    dept.value = "Old department";
+    assert(submit() && dept.validity, page + ": restoring an invalid Department must block submission");
+    dept.value = "Allowed";
+    assert(!submit(), page + ": a valid Department must permit submission");
     for (i = 0; i < controls.length; i++) {
       var previous = controls[i].value;
       controls[i].value = "Invalid";
@@ -163,11 +191,15 @@ function run(page, enableWidget, restricted) {
         page + ": invalid click and submit must stop before other handlers");
       controls[i].value = previous;
       controls[i].handlers.input[0]();
-      assert(!controls[i].validity && !submit(), page + ": restored legacy or blank value must be accepted");
+      assert(!controls[i].validity && !submit(), page + ": restored valid or blank value must be accepted");
       assert(!capture("keydown", controls[i], "Enter").blocked, page + ": valid Enter must proceed");
     }
     return;
   }
+  assert(submit() && dept.validity && !title.validity,
+    page + ": restricted legacy Department must be rejected while free-form or read-only Title is accepted");
+  dept.value = "Allowed";
+  assert(!submit(), page + ": valid Department and free-form or read-only Title must be accepted");
   title.value = "Custom title"; program.value = "Custom program"; supervisor.value = "Allowed";
   assert(!submit(), page + ": independent free-form and CodeSet values must be accepted");
   program.handlers.blur[0]();
@@ -183,7 +215,8 @@ function run(page, enableWidget, restricted) {
     assert(!capture("keydown", dept, "Enter").blocked, page + ": Enter must allow choosing an active autocomplete suggestion");
   }
 }
-run("edit", true); run("new", false); run("all-unchecked", true, true);
+run("edit", true); run("new", false); run("free-form-editable", true, false, true);
+run("all-unchecked", true, true); run("all-unchecked-no-widget", false, true);
 widgetEnabled = true;
 errors = [];
 var missingTitle = node("input", "resolved-title", "");
@@ -226,7 +259,8 @@ function runStudent(allowFreeForm, hasOptions, enableWidget, readOnly) {
     form.handlers.submit[0](event);
     return event.blocked;
   }
-  assert(!submit(), "Student unchanged legacy Country values must survive");
+  assert(submit() === (!allowFreeForm && !readOnly),
+    "Student unchanged non-CodeSet Country values must honor free-form and read-only settings");
   country.value = "Custom";
   country.handlers.input[0]();
   assert(submit() === (!allowFreeForm && !readOnly), "Student free-form setting must govern non-CodeSet values");
@@ -281,7 +315,8 @@ function runHomeRoom(allowFreeForm, hasOptions, readOnly) {
     form.handlers.submit[0](event);
     return event.blocked;
   }
-  assert(!submit(), "Unchanged Home Room values must remain valid");
+  assert(submit() === (!allowFreeForm && !readOnly),
+    "Unchanged unlisted Home Room values must honor free-form and read-only settings");
   home.value = "";
   assert(!submit(), "Blank Home Room must remain valid");
   home.value = "Custom";

@@ -1033,12 +1033,11 @@ require(["jquery"], function ($j) {
           }
           var setting = (config.autocompleteSettings || {})[settingKey];
           var allowFreeForm = !!setting && setting.allowFreeForm === true;
-          var originalValue = $input.val() || "";
 
           function validate() {
             var value = $input.val() || "";
             var valid = $input[0].disabled || $input[0].readOnly || allowFreeForm ||
-              !value || value === originalValue || options.indexOf(value) !== -1;
+              !value || options.indexOf(value) !== -1;
             if ($input[0].setCustomValidity) {
               $input[0].setCustomValidity(valid ? "" :
                 (options.length ? "Choose a value from the " + sourceLabel + "." :
@@ -1117,7 +1116,7 @@ require(["jquery"], function ($j) {
       function loadDefaultsAndApply() {
         var defaultsRequest = transferDefinition || emergencyDefinition
           ? $j.Deferred().resolve({ groups: [] }).promise()
-          : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.155");
+          : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.156");
         defaultsRequest
           .done(function (defaultsConfig) {
             if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);

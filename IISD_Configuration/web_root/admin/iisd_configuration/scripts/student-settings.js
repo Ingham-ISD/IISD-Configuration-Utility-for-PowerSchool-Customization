@@ -1472,7 +1472,7 @@ require(["jquery"], function ($j) {
   function loadReleaseDefaults() {
     var defaultsRequest = !isDemographics
       ? $j.Deferred().resolve({ groups: [] }).promise()
-      : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.155");
+      : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.156");
     defaultsRequest
       .done(function (defaultsConfig) {
         // Validate the fetched defaults independently; a malformed optional file should not

@@ -32,6 +32,23 @@ try {
     $versions = @{}
     foreach ($project in $projects) { $versions[$project] = Get-Version $project }
 
+    $parts = $versions["IISD_Configuration"].Split(".")
+    $nextMainVersion = "{0}.{1}.{2}" -f $parts[0], $parts[1], ([int]$parts[2] + 1)
+    $facultyFragmentPath = Join-Path $temporaryRoot "IISD_Configuration\web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"
+    $facultyFragment = [System.IO.File]::ReadAllText($facultyFragmentPath)
+    $currentReference = "?v=$($versions['IISD_Configuration'])"
+    $nextReference = "?v=$nextMainVersion"
+    $facultyFragment = $facultyFragment.Replace($nextReference, $currentReference)
+    $facultyFragment = $facultyFragment.Replace("staff-edit.js$currentReference", "staff-edit.js$nextReference")
+    [System.IO.File]::WriteAllText($facultyFragmentPath, $facultyFragment)
+
+    $invalidFragment = $facultyFragment.Replace("staff-edit.js$nextReference", "staff-edit.js?v=1.2.3")
+    [System.IO.File]::WriteAllText($facultyFragmentPath, $invalidFragment)
+    Assert-Fails { & $script -Project "IISD_Configuration" } "Expected exactly 4 cache references"
+    [System.IO.File]::WriteAllText($facultyFragmentPath, $facultyFragment + "`n<script src=`"extra.js$currentReference`"></script>")
+    Assert-Fails { & $script -Project "IISD_Configuration" } "Expected exactly 4 cache references"
+    [System.IO.File]::WriteAllText($facultyFragmentPath, $facultyFragment)
+
     $archivesRoot = Join-Path $temporaryRoot "archives"
     New-Item -ItemType Directory -Path $archivesRoot | Out-Null
     $otherArchive = Join-Path $archivesRoot "IISD_Student_Extensions_old.zip"

@@ -835,12 +835,11 @@ require(["jquery"], function ($j) {
           var setting = settings[entry.key] || settings[entry.legacyLabel] ||
             settings[$input.attr("data-iisd-legacy-label")] || settings[$input.attr("name")];
           var allowFreeForm = !!setting && setting.allowFreeForm === true;
-          var originalValue = $input.val() || "";
 
           function validate() {
             var value = $input.val() || "";
             var valid = $input[0].disabled || $input[0].readOnly || allowFreeForm ||
-              !value || value === originalValue || codeSetOptions.indexOf(value) !== -1;
+              !value || codeSetOptions.indexOf(value) !== -1;
             if ($input[0].setCustomValidity) {
               $input[0].setCustomValidity(valid ? "" : "Choose a value from the CodeSet.");
             }
@@ -928,7 +927,7 @@ require(["jquery"], function ($j) {
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
       function loadDefaultsAndApply() {
-        $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.155")
+        $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.156")
           .done(function (defaultsConfig) {
             if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
           })
