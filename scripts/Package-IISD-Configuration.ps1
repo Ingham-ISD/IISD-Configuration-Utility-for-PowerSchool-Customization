@@ -42,6 +42,7 @@ if (Test-Path -LiteralPath $archivePath) {
 }
 
 $cacheVersionFiles = @(
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\registrations.html"; Count = 2; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\settings_staff_demographics.html"; Count = 4; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\staff-settings.js"; Count = 1; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\staff-edit.js"; Count = 1; Packaged = $true },

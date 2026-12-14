@@ -98,12 +98,18 @@ for (const [file, preference, definition] of [
 ]) {
   const fragment = read("IISD_Configuration", `web_root/${file}`);
   assert(fragment.includes(`~[pref:${preference}]`) &&
+    fragment.includes("~[pref:iisd_registration_index]") &&
     fragment.includes(definition) &&
     fragment.includes(preference.startsWith("iisd_staff") ? "staff-edit.js" : "student-edit.js"),
     `${file}: main page fragment must expose its preference and load the matching runtime`);
   assert(fragment.indexOf("group-layout.js") !== -1 &&
     fragment.indexOf("group-layout.js") < fragment.indexOf(preference.startsWith("iisd_staff") ? "staff-edit.js" : "student-edit.js"),
     `${file}: horizontal group layout must load before the runtime`);
+}
+
+for (const name of ["staff_demographics", "student_demographics", "student_edittransfer1", "student_emergency"]) {
+  assert(read("IISD_Configuration", `web_root/admin/iisd_configuration/settings_${name}.html`)
+    .includes("~[pref:iisd_registration_index]"), `${name}: settings must expose the registration preference`);
 }
 
 const teacherPortalFragment = read("IISD_Student_Extensions",

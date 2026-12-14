@@ -1,5 +1,6 @@
 <textarea id="iisd-student-emergency-config" hidden>~[pref:iisd_student_emergency_config]</textarea>
-<script src="/admin/iisd_configuration/scripts/student-emergency-definition.js?v=26.12.154"></script>
-<script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.154"></script>
-<script src="/admin/iisd_configuration/scripts/group-layout.js?v=26.12.154"></script>
-<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.154"></script>
+<textarea id="iisd-registration-preference" hidden>~[pref:iisd_registration_index]</textarea>
+<script src="/admin/iisd_configuration/scripts/student-emergency-definition.js?v=26.12.155"></script>
+<script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.155"></script>
+<script src="/admin/iisd_configuration/scripts/group-layout.js?v=26.12.155"></script>
+<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.155"></script>

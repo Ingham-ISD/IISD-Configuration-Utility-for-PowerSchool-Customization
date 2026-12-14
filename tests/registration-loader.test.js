@@ -90,6 +90,32 @@ assert(notices.some(message => message.includes("registration_Missing.json")),
   "Missing optional plugins should remain diagnosable in the console");
 assert.deepStrictEqual(requests, ["index.json", "registration_Vendor.json", "registration_Missing.json"]);
 
+context.document = { getElementById() {
+  return { value: JSON.stringify({ version: 1, files: ["registration_Vendor.json"] }) };
+} };
+requests.length = 0;
+const preferenceTarget = definition();
+loader.load($j, "student-demographics", preferenceTarget, [], result => {
+  assert.strictEqual(result.length, 0);
+});
+assert.deepStrictEqual(requests, ["registration_Vendor.json"], "Saved selections must replace the packaged index");
+assert.strictEqual(preferenceTarget.extensionFields.length, 1);
+context.document.getElementById = () => ({ value: '{"version":1,"files":[]}' });
+requests.length = 0;
+loader.load($j, "student-demographics", definition(), [], result => assert.strictEqual(result.length, 0));
+assert.strictEqual(requests.length, 0, "A saved empty list must not fall back to the packaged index");
+context.document.getElementById = () => ({ value: "{bad" });
+loader.load($j, "student-demographics", definition(), [], result => {
+  assert(result.some(error => error.includes("invalid JSON")));
+});
+assert.strictEqual(requests.length, 0, "A malformed preference must not silently fall back");
+context.document.getElementById = () => ({ value: '{"version":1,"files":["../bad"]}' });
+loader.load($j, "student-demographics", definition(), [], result => {
+  assert(result.some(error => error.includes("index is invalid")));
+});
+assert.strictEqual(requests.length, 0);
+delete context.document;
+
 for (const page of ["staff-edit", "student-demographics", "student-edittransfer1", "student-emergency"]) {
   const missingPlugins = {
     ajax(options) {

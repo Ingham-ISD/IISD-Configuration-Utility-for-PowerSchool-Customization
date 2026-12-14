@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Plugin Registrations</title>
+  ~[wc:commonscripts]
+  <link href="/images/css/screen.css" rel="stylesheet" media="screen">
+  <link href="/images/css/print.css" rel="stylesheet" media="print">
+</head>
+<body>
+  ~[wc:admin_header_css]
+  <a href="/admin/home.html" target="_top">Start Page</a> &gt; Plugin Registrations
+  ~[wc:admin_navigation_css]
+  <div class="box-round">
+    ~[if#MISCACCESS.security.pagemod=/admin/district/misc-district.html]
+    <h1>Plugin Registrations</h1>
+    <p>Choose registration files supplied by installed plugins. Saving this list does not install plugins or add fields to existing layouts.</p>
+    <p>If no list has been saved yet, the current index is loaded. Check it against your backup before saving after an upgrade.</p>
+    <form action="/admin/changesrecorded.white.html" method="POST" id="registration-form">
+      <textarea id="registration-value" name="[pref]iisd_registration_index" hidden></textarea>
+      <input type="hidden" name="ac" value="prim">
+      <h2>Selected registrations</h2>
+      <ul id="selected-registrations"></ul>
+      <p><button type="button" id="discover-registrations" disabled>Browse registration files</button></p>
+      <p>Browsing requires permission to access Custom Page Management. Missing or disabled plugins may not be listed.</p>
+      <p><label for="registration-filename">Or enter a registration filename</label>
+        <input id="registration-filename" type="text" placeholder="registration_Plugin_Name.json">
+        <button type="button" id="check-registration" disabled>Check file</button></p>
+      <h2>Available registration files</h2>
+      <ul id="available-registrations"></ul>
+      <p id="registration-message" role="status" aria-live="polite"></p>
+      <div class="button-row"><button type="submit" id="save-registrations" disabled>Save registrations</button></div>
+    </form>
+    [/if#MISCACCESS]
+  </div>
+  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.155"></script>
+  <script src="/admin/iisd_configuration/scripts/registration-settings.js?v=26.12.155"></script>
+  ~[wc:admin_footer_css]
+</body>
+</html>

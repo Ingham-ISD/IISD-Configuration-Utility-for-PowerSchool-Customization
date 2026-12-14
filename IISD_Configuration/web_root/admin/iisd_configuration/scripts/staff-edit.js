@@ -928,7 +928,7 @@ require(["jquery"], function ($j) {
       // Load deployment defaults before resolving order keys so newly merged groups are visible.
       // Always apply the page changes: if the defaults request fails, saved configuration still works.
       function loadDefaultsAndApply() {
-        $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.154")
+        $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.155")
           .done(function (defaultsConfig) {
             if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);
           })

@@ -1117,7 +1117,7 @@ require(["jquery"], function ($j) {
       function loadDefaultsAndApply() {
         var defaultsRequest = transferDefinition || emergencyDefinition
           ? $j.Deferred().resolve({ groups: [] }).promise()
-          : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.154");
+          : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.155");
         defaultsRequest
           .done(function (defaultsConfig) {
             if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig);

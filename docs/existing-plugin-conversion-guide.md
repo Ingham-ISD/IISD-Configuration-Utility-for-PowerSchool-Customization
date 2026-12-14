@@ -59,8 +59,8 @@ The optional [Registration Builder](../RegistrationBuilder/README.md) can genera
 
 1. Build your plugin ZIP with `plugin.xml`, `user_schema_root` when applicable, and `web_root` at the ZIP root. Keep unrelated features in your plugin's package.
 2. Ask the IISD Configuration administrator to install and enable the compatible plugin versions in test. The main plugin and providers must use the shared `iisd-extension-templates` cleanup contract together; older ID-only template tables are not cleaned up by the current runtime.
-3. Ask the administrator to add your exact registration filename to the `files` array in `IISD_Configuration\web_root\admin\iisd_configuration\registrations\index.json`, without replacing other entries. Your plugin should not ship a replacement for that shared index.
-4. Because the index belongs to the main plugin, the administrator deploys its updated version or uses the district's approved update process. Existing saved layouts are not automatically expanded when your plugin is installed.
+3. Ask the administrator to open **IISD Config Settings > Plugin Registrations**, browse or enter your exact registration filename, add it, and save. Your plugin should not ship a replacement for the shared index.
+4. Verify the registration remains selected after reloading. Existing saved layouts are not automatically expanded when your plugin is installed.
 5. In the relevant IISD Configuration settings page, add the desired fields from the available catalog, set their access and order, and save. Adding a provider-group field creates its group; the provider's layout is displayed and locked.
 
 If expected fields do not appear, check the index, filename, JSON `plugin` value, installation/enabled status, Errors and warnings section, and browser console. A missing optional registration can be logged only to the console. Also check that all member divs and their bindings are present and that the group row has the required two-cell structure.

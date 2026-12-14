@@ -19,7 +19,7 @@ Use `-OutputDirectory` to write elsewhere for review. Existing files are never r
 
 The builder supports one fragment per configurable page and stops if registrations would be ambiguous. It reports fields, bindings, groups, or option sources it cannot infer. Bindings supplied by other plugins, dynamic controls, and unsupported pages may need manual registration. A warning means the result needs review, not that those features were registered.
 
-Labels for extension fields come from schema comments, or field names when comments are empty; underscores become spaces. Review every field, label, binding, group, CodeSet, fragment location, generated ID, and warning before deployment. The JSON is metadata only: it does not install a schema or include a fragment. The builder does not change the shared index. Ask the administrator to add the filename to `IISD_Configuration/web_root/admin/iisd_configuration/registrations/index.json`, deploy the provider and main plugin, and verify rendering and saved values in a non-production PowerSchool instance.
+Labels for extension fields come from schema comments, or field names when comments are empty; underscores become spaces. Review every field, label, binding, group, CodeSet, fragment location, generated ID, and warning before deployment. The JSON is metadata only: it does not install a schema or include a fragment. The builder does not register the file. Deploy the provider and main plugin, ask the administrator to add its filename on **IISD Config Settings > Plugin Registrations**, and verify rendering and saved values in a non-production PowerSchool instance.
 
 ## Versions
 

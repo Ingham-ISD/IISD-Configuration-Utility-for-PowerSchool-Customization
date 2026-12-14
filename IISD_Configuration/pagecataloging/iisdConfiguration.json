@@ -8,6 +8,14 @@
       "parentHTMLID": "navSystemManagementCustomizations",
       "children": [
         {
+          "htmlID": "iisd-config-registrations",
+          "title": "iisd_configuration.pagecataloging.registrations",
+          "sortOrder": 5,
+          "pageURL": "/admin/iisd_configuration/registrations.html",
+          "districtLevelContext": 0,
+          "version": "26.12.0"
+        },
+        {
           "htmlID": "iisd-config-settings-staff-demographics",
           "title": "iisd_configuration.pagecataloging.staff_demographics",
           "sortOrder": 10,

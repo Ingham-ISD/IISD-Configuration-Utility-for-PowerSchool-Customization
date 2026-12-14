@@ -2,13 +2,13 @@
 
 This guide is for someone creating their first PowerSchool plugin that supplies fields to IISD Configuration. The example creates a student Medical Contacts page plugin with three text fields. Two fields share a horizontal group; the third is a separate row.
 
-Work in a **non-production PowerSchool instance** using test records. You need access to the IISD Configuration source and an administrator who can deploy plugins and edit its registration index.
+Work in a **non-production PowerSchool instance** using test records. You need an administrator who can deploy plugins and manage IISD Configuration registrations.
 
 ## How the pieces fit together
 
 - **Your plugin** owns its schema, page fragment, registration file, and any other features it needs.
 - **IISD Configuration** reads the registration, lets an administrator choose fields, and moves the controls into the PowerSchool form.
-- **The administrator** adds your registration filename to the IISD Configuration index and chooses which fields to show. Installing your plugin alone does not add fields to a saved layout.
+- **The administrator** adds your registration in IISD Configuration and chooses which fields to show. Installing your plugin alone does not add fields to a saved layout.
 
 The registration is a JSON description. It does not create database fields, install your fragment, or automatically add itself to the index.
 
@@ -213,8 +213,8 @@ The optional [Registration Builder](../RegistrationBuilder/README.md) can genera
 
 1. Create a PowerSchool plugin ZIP using your district's packaging procedure. The ZIP root must contain `plugin.xml`, `user_schema_root`, and `web_root`; do not wrap them in an extra `Example_Care` folder.
 2. Have the administrator install and enable your plugin and the compatible IISD Configuration plugin in the test instance.
-3. Ask the administrator to add `"registration_Example_Care.json"` to the `files` array in `IISD_Configuration\web_root\admin\iisd_configuration\registrations\index.json`, preserving existing entries. This is an administrator/deployment change to IISD Configuration, not a file your plugin should overwrite.
-4. The index is part of the main plugin. The administrator must deploy the updated main plugin or use the district's approved way to update that deployed resource. When packaging this repository's main plugin, use `.\scripts\Package-IISD-Configuration.ps1 -Project IISD_Configuration`; it increments the main plugin version and creates an archive. Inspect its documented side effects first. That script does not package arbitrary third-party plugins.
+3. Ask the administrator to open **IISD Config Settings > Plugin Registrations**, browse for `registration_Example_Care.json` or enter its exact filename, add it, and save. Your plugin should not ship a replacement for the shared index.
+4. Verify that the selected registration remains present after reloading the page. The saved list is stored in a PowerSchool preference and supersedes the packaged index.
 5. Open **Student Medical Contacts Settings**, find the three fields in the available additional-field catalog, and select **Add to mappings** for the fields to show. Save the configuration. Adding one of the two group members creates the group.
 
 If a field is missing, check the registration index, exact filename and `plugin` value, plugin installation/enabled state, and the settings page's Errors and warnings section. A missing optional registration can also be reported only in the browser console. Confirm that the fragment is included and that the browser console reports no unresolved bindings or provider-group errors.
@@ -229,4 +229,4 @@ Using test records in a non-production SIS:
 4. Check for duplicate controls or names, broken labels, console errors, and conflicts with other installed plugins. Confirm any plugin scripts still work after rows move.
 5. Test the behavior with a saved configuration, with the plugin unavailable, and after reinstalling or upgrading in your test environment. Confirm permissions separately; UI access settings are not security restrictions.
 
-Only deploy after the district approves the package, registration index update, and test results. For an existing plugin, follow the [conversion guide](existing-plugin-conversion-guide.md).
+Only deploy after the district approves the package, registration selection, and test results. For an existing plugin, follow the [conversion guide](existing-plugin-conversion-guide.md).

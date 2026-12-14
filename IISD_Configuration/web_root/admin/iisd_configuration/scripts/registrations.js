@@ -302,41 +302,56 @@ window.IISDRegistrations = (function () {
       errors.push(message);
       console.warn("IISD Registrations: " + message);
     }
+    function loadIndex(index) {
+      if (!index || index.version !== 1 || !Array.isArray(index.files) ||
+        index.files.some(function (name) { return typeof name !== "string" || !filenamePattern.test(name); })) {
+        report("Registration index is invalid.");
+        complete(errors);
+        return;
+      }
+      var filenames = [];
+      index.files.forEach(function (name) {
+        if (filenames.indexOf(name) !== -1) report("Duplicate filename in registration index: " + name);
+        else filenames.push(name);
+      });
+      var manifests = new Array(filenames.length);
+      var remaining = filenames.length;
+      function finish() {
+        merge(manifests.filter(function (entry) { return !!entry; }), page, definition, savedMappings)
+          .forEach(report);
+        complete(errors);
+      }
+      if (!remaining) { finish(); return; }
+      filenames.forEach(function (name, index) {
+        $j.ajax({ url: directory + name, dataType: "json", cache: false })
+          .done(function (data) { manifests[index] = { filename: name, data: data }; })
+          .fail(function (xhr, status) {
+            if (xhr && xhr.status === 404) {
+              console.info("IISD Registrations: " + name + " was not found; its plugin may not be installed or enabled.");
+              return;
+            }
+            report("Could not load " + name + " (HTTP " + (xhr ? xhr.status : "unknown") +
+              ", " + (status || "error") + "); check plugin availability and server access.");
+          })
+          .always(function () { remaining -= 1; if (!remaining) finish(); });
+      });
+    }
+    var preference = typeof document === "undefined" ? null : document.getElementById("iisd-registration-preference");
+    var value = preference ? preference.value.trim() : "";
+    if (value) {
+      var index;
+      try {
+        index = JSON.parse(value);
+      } catch (error) {
+        report("Saved registration list is invalid JSON.");
+        complete(errors);
+        return;
+      }
+      loadIndex(index);
+      return;
+    }
     $j.ajax({ url: directory + "index.json", dataType: "json", cache: false })
-      .done(function (index) {
-        if (!index || index.version !== 1 || !Array.isArray(index.files) ||
-          index.files.some(function (name) { return typeof name !== "string" || !filenamePattern.test(name); })) {
-          report("Registration index is invalid.");
-          complete(errors);
-          return;
-        }
-        var filenames = [];
-        index.files.forEach(function (name) {
-          if (filenames.indexOf(name) !== -1) report("Duplicate filename in registration index: " + name);
-          else filenames.push(name);
-        });
-        var manifests = new Array(filenames.length);
-        var remaining = filenames.length;
-        function finish() {
-          merge(manifests.filter(function (entry) { return !!entry; }), page, definition, savedMappings)
-            .forEach(report);
-          complete(errors);
-        }
-        if (!remaining) { finish(); return; }
-        filenames.forEach(function (name, index) {
-          $j.ajax({ url: directory + name, dataType: "json", cache: false })
-            .done(function (data) { manifests[index] = { filename: name, data: data }; })
-            .fail(function (xhr, status) {
-              if (xhr && xhr.status === 404) {
-                console.info("IISD Registrations: " + name + " was not found; its plugin may not be installed or enabled.");
-                return;
-              }
-              report("Could not load " + name + " (HTTP " + (xhr ? xhr.status : "unknown") +
-                ", " + (status || "error") + "); check plugin availability and server access.");
-            })
-            .always(function () { remaining -= 1; if (!remaining) finish(); });
-        });
-      })
+      .done(loadIndex)
       .fail(function () {
         report("Registration index could not be loaded.");
         complete(errors);
@@ -382,6 +397,6 @@ window.IISDRegistrations = (function () {
 
   return {
     load: load, merge: merge, findCodeSet: findCodeSet, findProviderGroup: findProviderGroup,
-    applyProviderGroupLayouts: applyProviderGroupLayouts
+    applyProviderGroupLayouts: applyProviderGroupLayouts, validateManifest: validateManifest
   };
 }());
