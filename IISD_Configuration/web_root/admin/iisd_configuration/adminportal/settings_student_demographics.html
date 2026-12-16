@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>IISD Student Demographics Settings</title>
+  ~[wc:commonscripts]
+  <link href="/images/css/screen.css" rel="stylesheet" media="screen">
+  <link href="/images/css/print.css" rel="stylesheet" media="print">
+  <style>
+    #field-order {
+      max-width: 900px;
+      width: 100%;
+    }
+
+    #field-order .order-grabber {
+      cursor: grab;
+      font-size: 1.2em;
+      touch-action: none;
+    }
+
+    #field-order .order-grabber:active {
+      cursor: grabbing;
+    }
+
+    #field-order .field-access {
+      font-weight: bold;
+    }
+
+    #field-order .access-summary {
+      color: #555;
+    }
+
+    #field-order tr.dragging td {
+      opacity: 0.5;
+    }
+
+    #field-order tr.drag-target td {
+      background: #e8f2fb;
+    }
+
+    .column-group {
+      max-width: 900px;
+      margin: 0.75em 0;
+      padding: 0.75em;
+      border: 1px solid #bbb;
+    }
+
+    .column-group h4 {
+      margin: 0 0 0.5em;
+    }
+
+    .column-group table {
+      width: 100%;
+    }
+
+    .column-group .group-member-grabber {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .column-group tr.drag-target td {
+      background: #e8f2fb;
+    }
+
+    .group-editor {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(12em, 1fr));
+      gap: 0.75em;
+      max-width: 900px;
+    }
+
+    .group-editor label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25em;
+    }
+
+    .notice {
+      max-width: 900px;
+    }
+
+    .config-status {
+      margin-top: 0.75em;
+    }
+
+    .config-status[data-severity="error"] { color: #b00020; }
+    .config-status[data-severity="warning"] { color: #806000; }
+    #status-messages[hidden] { display: none; }
+  </style>
+</head>
+
+<body>
+  ~[wc:admin_header_css]
+  <a href="/admin/home.html" target="_top">Start Page</a> &gt; Student Demographics Settings
+  ~[wc:admin_navigation_css]
+  <div class="box-round">
+    <form action="/admin/changesrecorded.white.html" method="POST" id="student-config-form">
+      ~[if#MISCACCESS.security.pagemod=/admin/district/misc-district.html]
+      <h2>Student demographics fields</h2>
+      <p>
+        <button type="button" id="export-config" disabled>Export configuration</button>
+        <button type="button" id="import-config" disabled>Import configuration</button>
+        <button type="button" id="reset-config" disabled>Reset field configuration to release defaults</button>
+        <input type="file" id="import-config-file" accept=".json,application/json" hidden>
+      </p>
+      <p class="notice">Export includes unsaved changes. Import replaces the current configuration after confirmation.
+      </p>
+      <p id="config-info" class="config-status" role="status" aria-live="polite"></p>
+      <section id="status-messages" hidden>
+        <h3>Errors and warnings</h3>
+        <p id="config-status" class="config-status" role="status" aria-label="Configuration status" aria-live="polite"></p>
+        <p id="registration-status" class="config-status" role="status" aria-label="Registration status" aria-live="polite"></p>
+      </section>
+      <p class="notice">Choose the order of the standard student fields and configure supported additional fields. This page
+        stores configuration only; it does not create database columns or extension tables.</p>
+      <h3>PowerSchool Preference Settings</h3>
+      <table class="grid">
+        <tbody>
+          <tr>
+            <td class="bold">
+              <label
+                for="student-legal-name-enabled">~[text:psx.htmlc.admin.identity.studentsPreferredNameDOSettings.enable_student_legal_name_fields]</label>
+            </td>
+            <td style="text-align: center;">
+              <input id="student-legal-name-enabled" type="checkbox" name="[pref]PSSR_StuCoreFields_LegalNameEnabled"
+                value="1">
+            </td>
+          </tr>
+          <tr>
+            <td class="bold">
+              <label for="disableOriginalContactTypes">
+                ~[text:psx.html.admin_district.misc-district.disable_original_contact_types]
+              </label>
+            </td>
+            <td style="text-align: center;">
+              <input id="disableOriginalContactTypes" type="checkbox" name="[pref]disable_original_contact_types"
+                value="1">
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <h3>Column groups</h3>
+      <p class="notice">A group replaces its member fields in the main order. Existing headers are matched by exact
+        visible text in a row with a <code>headerRow</code> class (case-insensitive) or by row ID; a new header can be
+        generated when the group
+        is added. Only group header rows may be generated at runtime. Student field rows are moved complete.
+        Grouped columns can be reordered within their group. Allow Free-Form controls whether
+        supported fields accept values outside their listed options; unchanged existing values are preserved.</p>
+      <div class="group-editor">
+        <label>Group header text<input id="new-group-label" type="text" maxlength="80"></label>
+        <label>Header behavior
+          <select id="new-group-header-mode">
+            <option value="existing">Use matching existing header row</option>
+            <option value="existingId">Use existing header row ID</option>
+            <option value="new">Create a new header row</option>
+          </select>
+        </label>
+        <label>Existing header row ID<input id="new-group-header-id" type="text" maxlength="80"
+            placeholder="header row id"></label>
+      </div>
+      <p><button type="button" id="add-column-group">Add column group</button></p>
+      <div id="column-groups"></div>
+      <h3>Student demographics field order</h3>
+      <p>Drag a field by its grabber to change the order. You can also focus a grabber and use the Up or Down arrow key.
+        Choose Read/Write, Read-only, or Hidden for each field. Hidden rows remain enabled and their values are
+        submitted;
+        hiding is not a security restriction. Extension fields use PowerSchool's standard
+        read/write field notation and default to a DCID join. Use the Action column to remove an additional mapping from the main order and
+        delete it; first remove grouped mappings from their group.</p>
+      <p><button type="button" id="add-submit-button">Add Submit button</button>
+        Add as many as needed, then move them to the desired positions.</p>
+      <table class="grid" id="field-order">
+        <thead>
+          <tr>
+            <th scope="col">Order</th>
+            <th scope="col">Field</th>
+            <th scope="col">Access</th>
+            <th scope="col">Allow Free-Form</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <h3>Available additional student fields</h3>
+      <p class="notice">Add student and extension fields supplied by installed plugins below. School Email, Personal Email, and Ethnic
+        Code mappings are included in fresh and reset configurations when registered and can be removed above. The Michigan fields require the state extension
+        to be installed; editable fields use text inputs. Fields already in the configuration cannot be added again.</p>
+      <table class="grid" id="extension-field-catalog">
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th>Source table</th>
+            <th>Core table</th>
+            <th>Alternate core table</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <textarea id="iisd-config" name="[pref]iisd_student_demographics_config" hidden></textarea>
+      <input type="hidden" name="ac" value="prim">
+      <div class="button-row">
+        ~[submitbutton]
+      </div>
+      [/if#MISCACCESS]
+    </form>
+  </div>
+  <textarea id="iisd-registration-preference" hidden>~[pref:iisd_registration_index]</textarea>
+  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.165"></script>
+  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.165"></script>
+  <script src="/admin/iisd_configuration/scripts/student-demographics-definition.js?v=26.12.165"></script>
+  <script src="/admin/iisd_configuration/scripts/student-settings.js?v=26.12.165"></script>
+  ~[wc:admin_footer_css]
+</body>
+
+</html>

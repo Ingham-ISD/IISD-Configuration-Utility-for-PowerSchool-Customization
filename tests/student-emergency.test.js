@@ -59,6 +59,7 @@ new Function(settings);
 eval(definitionSource);
 var emergencyDefinition = window.IISDEmergencyDefinition;
 var transferDefinition = null;
+var teacherDefinition = null, teacherRows = null;
 var config = emergencyDefinition.makeDefaultConfig();
 var expectedIds = ["emergencyPageTREmergContact1", "emergencyPageTREmergContact2",
   "emergencyPageTREmergContact3", "emergencyPageTRDoctor", "emergencyPageTRDentist",
@@ -182,7 +183,7 @@ assert(!getStudentMappingRow(mapping).length && !moved && errors === 1,
 
 var footer = source("IISD_Student_Extensions\\web_root\\admin\\students\\emergency.iisd_student_extensions.content.footer.txt");
 var pageFragment = source("IISD_Configuration\\web_root\\admin\\students\\emergency.iisd_configuration.content.footer.txt");
-var page = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_student_emergency.html");
+var page = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\adminportal\\settings_student_emergency.html");
 var catalog = source("IISD_Configuration\\pagecataloging\\iisdConfiguration.json");
 var transfer = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\settings-import-export.js");
 assert(pageFragment.indexOf("~[pref:iisd_student_emergency_config]") !== -1 &&
@@ -193,7 +194,7 @@ assert(pageFragment.indexOf("~[pref:iisd_student_emergency_config]") !== -1 &&
   "Main emergency fragment must load the preference and runtime; extension fragment provides its field binding");
 assert(page.indexOf('data-iisd-module="emergency"') !== -1 &&
   page.indexOf('name="[pref]iisd_student_emergency_config"') !== -1 &&
-  catalog.indexOf("/admin/iisd_configuration/settings_student_emergency.html") !== -1,
+  catalog.indexOf("/admin/iisd_configuration/adminportal/settings_student_emergency.html") !== -1,
   "Emergency settings must have their own preference and navigation");
 assert(transfer.indexOf('metadata.type !== options.type') !== -1 &&
   settings.indexOf('"student-emergency"') !== -1 &&

@@ -99,6 +99,15 @@ const manifests = index.files.map(filename => {
   const plugin = filename.slice("registration_".length, -".json".length);
   return { filename, data: registrations[plugin] };
 });
+const teacherCatalog = { fields: [], studentFields: [], extensionFields: [] };
+const teacherErrors = context.window.IISDRegistrations.merge(manifests, "teacher-student-demo", teacherCatalog, []);
+assert.deepStrictEqual(Array.from(teacherErrors), [], "Teacher registrations must load without conflicts");
+const studentProviderFields = registrations.IISD_Student_Extensions.fields;
+assert.strictEqual(teacherCatalog.studentFields.length + teacherCatalog.extensionFields.length,
+  studentProviderFields.length, "Every student provider field must be available to the teacher catalog");
+assert.strictEqual(teacherCatalog.extensionFields.length,
+  studentProviderFields.filter(field => field.source === "extension").length,
+  "All registered student extension fields must be available");
 for (const [page, definition] of [
   ["staff-edit", staffDefinitionForMerge],
   ["student-demographics", context.window.IISDStudentDemographicsDefinition],

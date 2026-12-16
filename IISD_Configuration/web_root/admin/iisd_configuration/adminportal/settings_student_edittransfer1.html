@@ -2,7 +2,7 @@
 <html>
 
 <head>
-  <title>IISD Student Medical Contacts Settings</title>
+  <title>IISD Student Current Enrollment Settings</title>
   ~[wc:commonscripts]
   <link href="/images/css/screen.css" rel="stylesheet" media="screen">
   <link href="/images/css/print.css" rel="stylesheet" media="print">
@@ -84,13 +84,12 @@
 
 <body>
   ~[wc:admin_header_css]
-  <a href="/admin/home.html" target="_top">Start Page</a> &gt; Student Medical Contacts Settings
+  <a href="/admin/home.html" target="_top">Start Page</a> &gt; Student Current Enrollment Settings
   ~[wc:admin_navigation_css]
   <div class="box-round">
-    <form action="/admin/changesrecorded.white.html" method="POST" id="student-config-form"
-      data-iisd-module="emergency">
+    <form action="/admin/changesrecorded.white.html" method="POST" id="student-config-form" data-iisd-module="transfer">
       ~[if#MISCACCESS.security.pagemod=/admin/district/misc-district.html]
-      <h2>Student medical contacts fields</h2>
+      <h2>Student current enrollment fields</h2>
       <p>
         <button type="button" id="export-config" disabled>Export configuration</button>
         <button type="button" id="import-config" disabled>Import configuration</button>
@@ -105,7 +104,7 @@
         <p id="config-status" class="config-status" role="status" aria-label="Configuration status" aria-live="polite"></p>
         <p id="registration-status" class="config-status" role="status" aria-label="Registration status" aria-live="polite"></p>
       </section>
-      <p class="notice">Configure the Medical Contacts page only. Hidden rows remain enabled and their values are submitted;
+      <p class="notice">Configure the Edit Current Enrollment page only. Hidden rows remain enabled and their values are submitted;
         hiding and read-only access are not security restrictions.</p>
       <h3>Column groups</h3>
       <p class="notice">Groups replace their fields in the main order. Match an existing header by text or ID, or create
@@ -125,7 +124,7 @@
       </div>
       <p><button type="button" id="add-column-group">Add column group</button></p>
       <div id="column-groups"></div>
-      <h3>Student medical contacts field order</h3>
+      <h3>Student current enrollment field order</h3>
       <p>Drag a grabber or use the Up and Down arrow keys to reorder. Remove additional mappings in the Action column.
       </p>
       <p><button type="button" id="add-submit-button">Add Submit button</button>
@@ -142,7 +141,7 @@
         </thead>
         <tbody></tbody>
       </table>
-      <h3>Available additional student medical contacts fields</h3>
+      <h3>Available additional student current enrollment fields</h3>
       <p class="notice">Fields already in the configuration cannot be added again.</p>
       <table class="grid" id="extension-field-catalog">
         <thead>
@@ -156,17 +155,17 @@
         </thead>
         <tbody></tbody>
       </table>
-      <textarea id="iisd-config" name="[pref]iisd_student_emergency_config" hidden></textarea>
+      <textarea id="iisd-config" name="[pref]iisd_student_edittransfer1_config" hidden></textarea>
       <input type="hidden" name="ac" value="prim">
       <div class="button-row">~[submitbutton]</div>
       [/if#MISCACCESS]
     </form>
   </div>
   <textarea id="iisd-registration-preference" hidden>~[pref:iisd_registration_index]</textarea>
-  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.156"></script>
-  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.156"></script>
-  <script src="/admin/iisd_configuration/scripts/student-emergency-definition.js?v=26.12.156"></script>
-  <script src="/admin/iisd_configuration/scripts/student-settings.js?v=26.12.156"></script>
+  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.165"></script>
+  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.165"></script>
+  <script src="/admin/iisd_configuration/scripts/student-edittransfer1-definition.js?v=26.12.165"></script>
+  <script src="/admin/iisd_configuration/scripts/student-settings.js?v=26.12.165"></script>
   ~[wc:admin_footer_css]
 </body>
 

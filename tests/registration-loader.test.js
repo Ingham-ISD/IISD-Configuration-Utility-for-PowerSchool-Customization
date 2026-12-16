@@ -116,6 +116,42 @@ loader.load($j, "student-demographics", definition(), [], result => {
 assert.strictEqual(requests.length, 0);
 delete context.document;
 
+const teacherRegistration = JSON.parse(fs.readFileSync(path.join(root, "IISD_Student_Extensions",
+  "web_root", "admin", "iisd_configuration", "registrations", "registration_IISD_Student_Extensions.json"), "utf8"));
+const teacherManifests = [{ filename: "registration_IISD_Student_Extensions.json", data: teacherRegistration }];
+const noTeacherAjax = { ajax() { throw new Error("Teacher sessions must not request admin registration URLs"); } };
+function loadTeacherSnapshot(value) {
+  context.document = { getElementById(id) {
+    assert.strictEqual(id, "iisd-teacher-registration-snapshot");
+    return value === null ? null : { value };
+  } };
+  const target = definition();
+  let result, calls = 0;
+  loader.load(noTeacherAjax, "teacher-student-demo", target, [], errors => {
+    calls++;
+    result = errors;
+  }, true);
+  assert.strictEqual(calls, 1, "Snapshot loading must complete once without AJAX");
+  return { target, errors: result };
+}
+const snapshotLoaded = loadTeacherSnapshot(JSON.stringify({ version: 1, manifests: teacherManifests }));
+assert.strictEqual(snapshotLoaded.errors.length, 0);
+assert.strictEqual(snapshotLoaded.target.extensionFields.length, 23);
+assert.strictEqual(snapshotLoaded.target.studentFields.length, 9);
+assert.strictEqual(snapshotLoaded.target.codeSets.length, 1, "Teacher snapshots must retain option registrations");
+for (const value of [null, "", "{bad", '{"version":2,"manifests":[]}',
+  '{"version":1,"manifests":[{"filename":"../bad","data":{}}]}']) {
+  assert(loadTeacherSnapshot(value).errors.some(error => error.includes("open and save")),
+    "Missing or invalid snapshots must explain how an administrator can refresh them");
+}
+assert.strictEqual(loadTeacherSnapshot('{"version":1,"manifests":[]}').errors.length, 0,
+  "An explicitly saved empty provider snapshot is valid");
+const invalidTeacherManifests = JSON.parse(JSON.stringify(teacherManifests));
+invalidTeacherManifests[0].data.version = 2;
+assert(loadTeacherSnapshot(JSON.stringify({ version: 1, manifests: invalidTeacherManifests })).errors.length,
+  "Teacher snapshots must use the same manifest validation as admin loads");
+delete context.document;
+
 for (const page of ["staff-edit", "student-demographics", "student-edittransfer1", "student-emergency"]) {
   const missingPlugins = {
     ajax(options) {
@@ -191,6 +227,7 @@ for (const script of ["student-settings.js", "staff-settings.js"]) {
   }
   const scope = {
     window: {},
+    teacherDefinition: null,
     config: { additionalFields: [], order: [] },
     extensionFields: fields.extensionFields, studentFields: fields.studentFields,
     $catalogBody: element("tbody"), $status: element("status"),

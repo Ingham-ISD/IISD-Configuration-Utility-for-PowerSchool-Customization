@@ -3,9 +3,33 @@ var fso = new ActiveXObject("Scripting.FileSystemObject");
 var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName));
 var footer = fso.OpenTextFile(fso.BuildPath(root,
   "IISD_Student_Extensions\\web_root\\admin\\students\\district\\home.iisd_student_extensions.content.footer.txt"), 1).ReadAll();
+var settings = fso.OpenTextFile(fso.BuildPath(root,
+  "IISD_Configuration\\web_root\\admin\\iisd_configuration\\adminportal\\settings_student_district_home.html"), 1).ReadAll();
+var catalog = fso.OpenTextFile(fso.BuildPath(root,
+  "IISD_Configuration\\pagecataloging\\iisdConfiguration.json"), 1).ReadAll();
 var script = footer.substring(footer.indexOf("<script>") + 8, footer.indexOf("</script>"));
+var settingsScript = settings.substring(settings.indexOf("<script>") + 8, settings.indexOf("</script>"));
 new Function(script);
+new Function(settingsScript);
 function assert(value, message) { if (!value) throw new Error(message); }
+
+assert(settings.indexOf('name="[pref]iisd_student_district_home_act_writing"') !== -1 &&
+  settings.indexOf("Should ACT Writing be added?") !== -1 &&
+  settings.indexOf("Yes applies the current ACT/LEP/ESL field layout; No leaves") !== -1 &&
+  catalog.indexOf("/admin/iisd_configuration/adminportal/settings_student_district_home.html") !== -1,
+  "Expose the district-home ACT Writing setting in the configuration menu");
+function selectedSetting(savedValue) {
+  var setting = { value: "false" };
+  var saved = { value: savedValue };
+  new Function("document", settingsScript)({
+    getElementById: function (id) {
+      return id === "saved-act-writing-setting" ? saved : setting;
+    }
+  });
+  return setting.value;
+}
+assert(selectedSetting("") === "true" && selectedSetting("false") === "false",
+  "Default ACT Writing to enabled and restore a saved disabled value");
 
 var inputs = [];
 function $j(selector) {
@@ -17,6 +41,7 @@ function $j(selector) {
     items: matches,
     length: matches.length,
     attr: function (name) { return matches.length ? matches[0][name] : undefined; },
+    val: function () { return matches.length ? matches[0].value : undefined; },
     remove: function () {
       for (var i = inputs.length - 1; i >= 0; i--) {
         for (var j = 0; j < matches.length; j++) {
@@ -76,7 +101,7 @@ assert(footer.indexOf('value="~([01]ACT_writing)"') !== -1 &&
   script.indexOf('$j("#iisd-district-act-writing").detach()') !== -1,
   "Move the server-rendered ACT Writing control with its saved value");
 
-function runLayout(cellCount, omitComposite) {
+function runLayout(cellCount, omitComposite, actWritingEnabled) {
   var document = new ActiveXObject("Msxml2.DOMDocument.6.0");
   var markup = '<html><body><form><table><tbody><tr id="native-lep-row">' +
     '<td id="native-lep-label">LEP Exit Date</td><td><input id="native-lep"></td>' +
@@ -106,6 +131,7 @@ function runLayout(cellCount, omitComposite) {
     for (var i = 0; i < this.length; i++) this[i].setAttribute(name, value);
     return this;
   };
+  List.prototype.val = function () { return this.length ? this[0].getAttribute("value") : undefined; };
   List.prototype.remove = List.prototype.detach = function () {
     for (var i = 0; i < this.length; i++) {
       if (this[i].parentNode) this[i].parentNode.removeChild(this[i]);
@@ -156,6 +182,8 @@ function runLayout(cellCount, omitComposite) {
   }
 
   var nativeIds = ["native-lep", "native-composite", "native-esl", "native-date"];
+  byId("iisd-district-home-act-writing-enabled").setAttribute("value",
+    actWritingEnabled === undefined ? "true" : actWritingEnabled);
   for (var i = 0; i < fields.length; i++) {
     var name = "rendered-[01]." + fields[i][1];
     byId(fields[i][0]).setAttribute("name", name);
@@ -217,4 +245,12 @@ assert(layout.warnings.length === 1 &&
   layout.date.parentNode.parentNode === layout.eslRow &&
   !layout.lepRow.getAttribute("data-iisd-act-layout"),
   "Warn and leave the layout unchanged when a native control is missing");
+layout = runLayout(4, false, "false");
+assert(layout.warnings.length === 0 &&
+  cells(layout.lepRow)[2].getAttribute("id") === "native-composite-label" &&
+  cells(layout.eslRow)[2].getAttribute("id") === "native-date-label" &&
+  !layout.document.selectSingleNode('//*[@id="iisd-district-act-row-template"]') &&
+  !layout.document.selectSingleNode('//*[@id="iisd-district-act-writing"]') &&
+  !layout.lepRow.getAttribute("data-iisd-act-layout"),
+  "When disabled, remove the hidden controls and leave the native page layout untouched");
 WScript.Echo("District home tests passed.");

@@ -40,6 +40,7 @@ function page(module, saved) {
   const nodes = {
     "#student-config-form": element(),
     "#iisd-config": element(saved || ""),
+    "#iisd-teacher-registration-value": element(),
     "#field-order tbody": element(),
     "#column-groups": element(),
     "#extension-field-catalog tbody": element(),
@@ -49,13 +50,17 @@ function page(module, saved) {
     "#disableOriginalContactTypes": element(),
     "#reset-config": element(),
     "#add-column-group": element(),
-    "#add-submit-button": element()
+    "#add-submit-button": element(),
+    "#new-group-label": element(),
+    "#new-group-header-mode": element("new"),
+    "#new-group-header-id": element()
   };
   nodes["#student-config-form"].attrs["data-iisd-module"] = module;
   nodes["#reset-config"].props.disabled = true;
   const formInput = element();
   function wrap(items) {
     return {
+      0: items[0],
       length: items.length,
       attr(name, value) {
         if (arguments.length === 1) return items[0] && items[0].attrs[name];
@@ -117,7 +122,8 @@ function page(module, saved) {
   };
   const context = { window, console: { info() {}, warn() {}, error() {} }, require(names, callback) { callback($j); } };
   const definition = module === "transfer" ? "student-edittransfer1" :
-    module === "emergency" ? "student-emergency" : "student-demographics";
+    module === "emergency" ? "student-emergency" :
+      module === "teacher-demo" ? "teacher-student-demo" : "student-demographics";
   for (const file of [`${definition}-definition.js`, "registrations.js", "student-settings.js"]) {
     vm.runInNewContext(fs.readFileSync(path.join(scripts, file), "utf8"), context, { filename: file });
   }
@@ -140,7 +146,8 @@ function finishLoading(instance, installed) {
 for (const [module, pageName] of [
   ["demographics", "student-demographics"],
   ["transfer", "student-edittransfer1"],
-  ["emergency", "student-emergency"]
+  ["emergency", "student-emergency"],
+  ["teacher-demo", "teacher-student-demo"]
 ]) {
   for (const installed of [false, true]) {
     const instance = page(module);
@@ -148,12 +155,140 @@ for (const [module, pageName] of [
     const count = installed ? registration.fields.filter(field => field.rows[pageName]).length : 0;
     assert.strictEqual(instance.nodes["#extension-field-catalog tbody"].children.length, count,
       `${pageName}: catalog must reflect the installed registration`);
-    const expectedDefaults = installed && module === "demographics" ? 9 : 0;
+    const expectedDefaults = installed ? (module === "demographics" ? 9 : module === "teacher-demo" ? 6 : 0) : 0;
     assert.strictEqual(instance.getConfig().additionalFields.length, expectedDefaults);
+    if (module === "teacher-demo") {
+      const expectedGroups = groups.groups.filter(group => installed || group.groupId !== "group-ethnic-codes");
+      assert.deepStrictEqual(Array.from(instance.getConfig().columnGroups, group => [group.groupId, group.label]),
+        expectedGroups.map(group => [group.groupId, group.label]),
+        "Teacher defaults must include admin-equivalent groups, omitting unavailable ethnic templates");
+      assert(instance.getConfig().columnGroups.every(group => group.headerMode === "new" &&
+        group.members.length && group.memberOrder.every(member => !member.rowId)),
+      "Teacher groups must use new headers and teacher field keys, not admin row IDs");
+    }
     instance.$j("#reset-config").trigger("click");
     assert.strictEqual(instance.getConfig().additionalFields.length, expectedDefaults, `${pageName}: reset defaults`);
   }
 }
+
+const teacher = page("teacher-demo");
+finishLoading(teacher, true);
+function assertTeacherReadOnly(config) {
+  const keys = config.order.filter(key => !key.startsWith("group:"))
+    .concat(config.columnGroups.flatMap(group => group.members));
+  assert(keys.every(key => config.readOnlyFields.includes(key)) &&
+    keys.length === config.readOnlyFields.length,
+  "Teacher defaults must keep both top-level and grouped fields read-only");
+}
+assertTeacherReadOnly(teacher.getConfig());
+assert.deepStrictEqual(Array.from(teacher.getConfig().columnGroups.find(group => group.groupId === "group-homeaddress").members),
+  ["address", "areaNeighborhood"], "Home Address must include teacher Address and Area/Neighborhood");
+assert.deepStrictEqual(Array.from(teacher.getConfig().columnGroups.find(group => group.groupId === "group-phonenumbewrs").members),
+  ["homePhone", "mobilePhone"], "Phone Numbers must include teacher home and mobile phones");
+const ethnicDefaults = teacher.getConfig().columnGroups.find(group => group.groupId === "group-ethnic-codes");
+assert(ethnicDefaults.members.length === 6 && ethnicDefaults.members.every(key =>
+  teacher.getConfig().additionalFields.some(mapping => "mapping:" + mapping.orderId === key)),
+"Ethnic Codes must include all six registered student ethnic fields");
+const writableTeacherConfig = JSON.parse(JSON.stringify(teacher.getConfig()));
+writableTeacherConfig.readOnlyFields = writableTeacherConfig.readOnlyFields.filter(key => key !== "homePhone");
+const writableTeacher = page("teacher-demo", JSON.stringify(writableTeacherConfig));
+finishLoading(writableTeacher, true);
+assert(!writableTeacher.getConfig().readOnlyFields.includes("homePhone"),
+  "Loading a saved teacher configuration must preserve explicitly writable fields");
+writableTeacher.$j("#reset-config").trigger("click");
+assertTeacherReadOnly(writableTeacher.getConfig());
+const teacherSnapshot = JSON.parse(teacher.nodes["#iisd-teacher-registration-value"].value);
+assert.strictEqual(teacherSnapshot.manifests.length, 1);
+assert.deepStrictEqual(teacherSnapshot.manifests[0].data, registration,
+  "Teacher settings must save validated provider metadata for the teacher runtime");
+const inaccessibleTeacher = page("teacher-demo");
+inaccessibleTeacher.requests[0].request.resolve({ version: 1, files: ["registration_IISD_Student_Extensions.json"] });
+inaccessibleTeacher.requests[1].request.reject({ status: 200 }, "parsererror");
+assert(inaccessibleTeacher.formInput.disabled &&
+  inaccessibleTeacher.nodes["#config-status"].text.includes("metadata could not be refreshed") &&
+  !inaccessibleTeacher.nodes["#iisd-teacher-registration-value"].value,
+  "Failed registration refresh must block saving an incomplete teacher snapshot");
+const registeredTeacherFields = registration.fields.filter(field => field.rows["teacher-student-demo"]);
+const teacherFields = registeredTeacherFields.filter(field => field.source === "student")
+  .concat(registeredTeacherFields.filter(field => field.source === "extension"));
+function catalogButton(instance, fieldName) {
+  const index = teacherFields.findIndex(field => field.field === fieldName);
+  assert(index >= 0, `Missing teacher catalog field ${fieldName}`);
+  return instance.nodes["#extension-field-catalog tbody"].children[index][0].children[4][0].children[0][0];
+}
+assert(catalogButton(teacher, "School_Email").disabled, "Built-in email must be clearly marked as included");
+const fteButton = catalogButton(teacher, "FTE");
+assert(!fteButton.disabled, "Unconfigured FTE must be available");
+fteButton.handlers.click.call(fteButton);
+let teacherConfig = teacher.getConfig();
+let fte = teacherConfig.additionalFields.find(field => field.field === "FTE");
+let michigan = teacherConfig.columnGroups.find(group => group.groupId === "group-michigan-general");
+assert(fte && michigan && michigan.members.includes("mapping:" + fte.orderId) &&
+  teacherConfig.order.includes("group:group-michigan-general") &&
+  teacherConfig.readOnlyFields.includes("mapping:" + fte.orderId),
+  "Adding FTE must create the visible Michigan General group with a read-only mapping");
+assert(teacher.nodes["#column-groups"].children.some(section =>
+  section[0] && section[0].attrs["data-group-id"] === "group-michigan-general"),
+  "The group editor must render the automatically grouped field");
+teacher.nodes["#new-group-label"].value = "My group";
+teacher.$j("#add-column-group").trigger("click");
+assert(teacher.getConfig().columnGroups.some(group => group.label === "My group"),
+  "Teacher settings must support creating a group");
+teacher.$j("#add-submit-button").trigger("click");
+assert(teacher.getConfig().order.some(key => key.startsWith("submit:")),
+  "Teacher settings must support additional Submit buttons");
+const reloadedTeacher = page("teacher-demo", JSON.stringify(teacher.getConfig()));
+finishLoading(reloadedTeacher, true);
+teacherConfig = reloadedTeacher.getConfig();
+fte = teacherConfig.additionalFields.find(field => field.field === "FTE");
+michigan = teacherConfig.columnGroups.find(group => group.groupId === "group-michigan-general");
+assert(fte && michigan && michigan.members.includes("mapping:" + fte.orderId) &&
+  catalogButton(reloadedTeacher, "FTE").disabled,
+  "Grouped teacher mappings must remain visible and marked added after reload");
+const builtInSaved = JSON.parse(JSON.stringify(teacherConfig));
+builtInSaved.order = builtInSaved.order.filter(key => key !== "homeRoom" && key !== "stateStudentNumber");
+builtInSaved.readOnlyFields = builtInSaved.readOnlyFields.filter(key => key !== "stateStudentNumber");
+builtInSaved.columnGroups.push({
+  groupId: "group-home-room", label: "Room", headerMode: "new", members: ["homeRoom"]
+});
+builtInSaved.order.push("group:group-home-room");
+const builtInTeacher = page("teacher-demo", JSON.stringify(builtInSaved));
+finishLoading(builtInTeacher, true);
+assert(catalogButton(builtInTeacher, "home_room").disabled &&
+  builtInTeacher.getConfig().columnGroups.some(group => group.members.includes("homeRoom")),
+  "A built-in field in a group must be marked included and remain visible in that group");
+const stateButton = catalogButton(builtInTeacher, "state_studentnumber");
+assert(!stateButton.disabled, "A built-in field absent from both order and groups must be addable");
+stateButton.handlers.click.call(stateButton);
+assert(builtInTeacher.getConfig().order.includes("stateStudentNumber") &&
+  builtInTeacher.getConfig().readOnlyFields.includes("stateStudentNumber"),
+  "Adding an absent built-in field must restore its native order entry with read-only access");
+const legacyTeacher = {
+  version: 1, order: ["homePhone", "mapping:iisdExtension_u_iisd_students_nickname"],
+  readOnlyFields: ["mapping:iisdExtension_u_iisd_students_nickname"], hiddenFields: ["homePhone"],
+  additionalFields: [{ label: "Nickname", rowId: "iisdExtension_u_iisd_students_nickname" }]
+};
+const migratedTeacher = page("teacher-demo", JSON.stringify(legacyTeacher));
+finishLoading(migratedTeacher, true);
+const migrated = migratedTeacher.getConfig();
+const migratedKey = "mapping:" + migrated.additionalFields[0].orderId;
+assert(migrated.order[0] === "homePhone" && migrated.order[1] === migratedKey &&
+  migrated.readOnlyFields.includes(migratedKey) && migrated.hiddenFields.includes("homePhone"),
+  "Existing teacher layouts must retain field order and access during migration");
+const unavailableTeacher = page("teacher-demo", JSON.stringify(legacyTeacher));
+unavailableTeacher.requests[0].request.resolve({ version: 1, files: ["registration_IISD_Student_Extensions.json"] });
+unavailableTeacher.requests[1].request.reject({ status: 404 }, "error");
+assert(unavailableTeacher.formInput.disabled &&
+  unavailableTeacher.nodes["#iisd-config"].value === JSON.stringify(legacyTeacher) &&
+  unavailableTeacher.nodes["#config-status"].text.includes("Registration is unavailable"),
+  "Missing registrations must block migration without overwriting the saved configuration");
+const unavailableModernTeacher = page("teacher-demo", JSON.stringify(migrated));
+unavailableModernTeacher.requests[0].request.resolve({ version: 1, files: ["registration_IISD_Student_Extensions.json"] });
+unavailableModernTeacher.requests[1].request.reject({ status: 404 }, "error");
+assert(!unavailableModernTeacher.formInput.disabled &&
+  unavailableModernTeacher.nodes["#registration-status"].text.includes("saved teacher fields are missing") &&
+  unavailableModernTeacher.getConfig().additionalFields.length === 1,
+  "Missing registrations must warn while preserving mappings in migrated configurations");
 
 const saved = {
   version: 1, order: ["mapping:mapping-custom"], hiddenFields: ["mapping:mapping-custom"],

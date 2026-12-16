@@ -73,7 +73,7 @@ Same changes as edit page (identical modifications)
 
 ## 3. Settings Page HTML Changes
 
-**File:** `web_root/admin/iisd_configuration/settings_staff_demographics.html`
+**File:** `web_root/admin/iisd_configuration/adminportal/settings_staff_demographics.html`
 
 ### Added Table Column Header
 ```diff

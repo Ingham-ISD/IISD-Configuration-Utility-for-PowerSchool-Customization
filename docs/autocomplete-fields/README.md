@@ -44,7 +44,7 @@ This feature converts the faculty edit/new page dropdown fields (Department, Pro
 
 - `web_root/admin/faculty/edit.iisd_configuration.content.footer.txt`
 - `web_root/admin/faculty/new.iisd_configuration.content.footer.txt`
-- `web_root/admin/iisd_configuration/settings_staff_demographics.html`
+- `web_root/admin/iisd_configuration/adminportal/settings_staff_demographics.html`
 - `web_root/admin/iisd_configuration/scripts/staff-edit.js`
 - `web_root/admin/iisd_configuration/scripts/staff-settings.js`
 

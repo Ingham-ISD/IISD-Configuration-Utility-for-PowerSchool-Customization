@@ -6,6 +6,25 @@ var footer = fso.OpenTextFile(fso.BuildPath(root,
 var script = footer.substring(footer.indexOf("<script>") + 8, footer.indexOf("</script>"));
 function assert(value, message) { if (!value) throw new Error(message); }
 
+if (footer.indexOf("<script>") === -1) {
+  var extensionRowIds = [
+    "iisdStudent_mobilephone",
+    "iisdExtension_u_iisd_students_school_email",
+    "iisdExtension_u_iisd_students_personal_email",
+    "iisdStudent_student_web_id"
+  ];
+  for (var extensionIndex = 0; extensionIndex < extensionRowIds.length; extensionIndex += 1) {
+    assert(footer.indexOf('id="' + extensionRowIds[extensionIndex] + '"') !== -1,
+      "Missing teacher extension row template: " + extensionRowIds[extensionIndex]);
+  }
+  assert(footer.indexOf("~[pref:iisd_teacher_student_demo_config]") !== -1 &&
+    footer.indexOf("teacher-student-demo-definition.js") !== -1 &&
+    footer.indexOf("teacher-student-demo-edit.js") !== -1,
+    "Teacher demo extension rows must use the shared settings configuration");
+  WScript.Echo("Teacher demo extension field template checks passed.");
+  WScript.Quit(0);
+}
+
 function runLayout(label, duplicate, missingContact, roomLabel, duplicateRoom, missingWebId) {
   if (typeof roomLabel === "undefined") roomLabel = "Home Room";
   var document = new ActiveXObject("Msxml2.DOMDocument.6.0");

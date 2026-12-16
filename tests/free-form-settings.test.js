@@ -230,7 +230,7 @@ assert(secondDefaults.order.length === definition.fields.length + 1 &&
   secondDefaults.order[secondDefaults.order.length - 1] === "submit:submit-1796998765859-1",
   "Faculty defaults must be independent and include the supplied submit button");
 [
-  "IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_staff_demographics.html",
+  "IISD_Configuration\\web_root\\admin\\iisd_configuration\\adminportal\\settings_staff_demographics.html",
   "IISD_Configuration\\web_root\\admin\\faculty\\edit.iisd_configuration.content.footer.txt",
   "IISD_Configuration\\web_root\\admin\\faculty\\new.iisd_configuration.content.footer.txt"
 ].forEach(function (path) {
@@ -274,6 +274,7 @@ eval(fso.OpenTextFile(fso.BuildPath(root,
   "IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\registrations.js"), 1).ReadAll());
 var studentRegistration = eval("(" + fso.OpenTextFile(fso.BuildPath(root,
   "IISD_Student_Extensions\\web_root\\admin\\iisd_configuration\\registrations\\registration_IISD_Student_Extensions.json"), 1).ReadAll() + ")");
+var teacherDefinition = null;
 definition = { codeSets: studentRegistration.codeSets, extensionFields: [] };
 eval(load("getCodesetKey"));
 eval(load("createFreeFormCell"));

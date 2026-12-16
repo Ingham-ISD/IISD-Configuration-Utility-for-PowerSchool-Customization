@@ -36,7 +36,7 @@ window.IISDConfigurationTransfer = {
       }) ||
       (type === "faculty" && (!value.autocompleteSettings ||
         typeof value.autocompleteSettings !== "object" || Array.isArray(value.autocompleteSettings))) ||
-      ((type === "student" || type === "student-edittransfer1" || type === "student-emergency") && typeof value.autocompleteSettings !== "undefined" &&
+      ((type === "student" || type === "student-edittransfer1" || type === "student-emergency" || type === "teacher-student-demo") && typeof value.autocompleteSettings !== "undefined" &&
         (!value.autocompleteSettings || typeof value.autocompleteSettings !== "object" ||
           Array.isArray(value.autocompleteSettings)))) {
       throw new Error("The configuration data is invalid or unsupported.");

@@ -1,10 +1,15 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Configuration transfer tests</title>
-<link rel="stylesheet" href="powerschool_screen.css">
+<style>
+  .feedback-confirm { color: rgb(60, 118, 61); background-color: rgb(223, 240, 216); border-top: 1px solid; }
+  .feedback-caution { color: rgb(178, 89, 0); background-color: rgb(252, 248, 227); border-top: 1px solid; }
+  .feedback-error { color: rgb(169, 68, 66); background-color: rgb(242, 222, 222); border-top: 1px solid; }
+</style>
 <div id="fixture"></div>
 <pre id="result">Running</pre>
 <script src="../IISD_Configuration/web_root/admin/iisd_configuration/scripts/settings-import-export.js"></script>
+<script src="../IISD_Configuration/web_root/admin/iisd_configuration/scripts/teacher-student-demo-definition.js"></script>
 <script>
 (async function () {
   "use strict";
@@ -84,18 +89,28 @@
       '<p id="config-info"></p><section id="status-messages" hidden><h3>Errors and warnings</h3>' +
       '<p id="config-status"></p><p id="registration-status"></p></section></form>';
     var applied = [];
-    var config = JSON.parse(JSON.stringify(model));
+    var config = type === "teacher-student-demo" ? {
+      version: 1,
+      order: ["studentName", "group:group-example"],
+      columnGroups: [{ groupId: "group-example", label: "Example", headerMode: "new", members: ["homePhone"] }],
+      disabledDefaultGroups: [],
+      readOnlyFields: ["homePhone"],
+      hiddenFields: [],
+      additionalFields: [{ label: "Nickname", field: "Nickname", source: "extension",
+        table: "U_IISD_Students", writeBack: "", orderId: "mapping-nickname" }]
+    } : JSON.parse(JSON.stringify(model));
     sourceConfig = config;
     if (type === "faculty") config.autocompleteSettings = { title: { allowFreeForm: true } };
     if (type === "student") config.autocompleteSettings = { immcountryofbirth: { allowFreeForm: true } };
-    config.additionalFields.push({ label: "A & <B>" });
+    if (type !== "teacher-student-demo") config.additionalFields.push({ label: "A & <B>" });
     IISDConfigurationTransfer.setup($j, {
       type: type,
       getConfig: function () { return config; },
       validateConfig: function (value) {
-        return IISDConfigurationTransfer.validateConfig(value, type,
+        var validated = IISDConfigurationTransfer.validateConfig(value, type,
           function (mapping) { return typeof mapping.label === "string"; },
           function (group) { return Array.isArray(group.members); });
+        return validated;
       },
       applyConfig: function (value, legalName) { applied.push({ config: value, legalName: legalName }); }
     });
@@ -207,6 +222,34 @@
     delete legacyStudent.autocompleteSettings;
     await importText(JSON.stringify(legacyStudent));
     assert(student.length === 3, "Older student exports without autocomplete settings must remain importable");
+
+    var teacher = fixture("teacher-student-demo");
+    document.getElementById("export-config").click();
+    var teacherJson = await exported.text();
+    var teacherExport = JSON.parse(teacherJson);
+    assert(filename === "iisd-teacher-student-demo-configuration.json" &&
+      teacherExport.iisdExport.type === "teacher-student-demo" &&
+      teacherExport.order.join(",") === "studentName,group:group-example" &&
+      teacherExport.readOnlyFields.join(",") === "homePhone",
+      "Teacher student demographics export must use its own schema and type metadata");
+    await importText(teacherJson);
+    assert(teacher.length === 1 && teacher[0].config.order.join(",") === "studentName,group:group-example" &&
+      teacher[0].config.readOnlyFields.join(",") === "homePhone" &&
+      teacher[0].config.additionalFields[0].field === "Nickname" &&
+      teacher[0].config.columnGroups[0].members[0] === "homePhone",
+      "Teacher student demographics configuration must round trip");
+    invalid = JSON.parse(teacherJson);
+    invalid.order = null;
+    await importText(JSON.stringify(invalid));
+    assert(teacher.length === 1, "Invalid teacher student demographics configuration must not apply");
+    invalid = JSON.parse(teacherJson);
+    invalid.columnGroups[0].members = null;
+    await importText(JSON.stringify(invalid));
+    assert(teacher.length === 1, "Invalid teacher additional field mapping must not apply");
+    student = fixture("student");
+    await importText(teacherJson);
+    assert(student.length === 0 && document.getElementById("config-status").textContent.indexOf("not a student") !== -1,
+      "Student demographics must reject teacher student demographics exports");
 
     var faculty = fixture("faculty");
     await importText(studentJson);

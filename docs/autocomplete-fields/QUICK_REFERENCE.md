@@ -29,7 +29,7 @@
 ---
 
 ### 3. ✅ settings_staff_demographics.html
-**Location:** `web_root/admin/iisd_configuration/settings_staff_demographics.html`
+**Location:** `web_root/admin/iisd_configuration/adminportal/settings_staff_demographics.html`
 
 **Before:**
 ```html

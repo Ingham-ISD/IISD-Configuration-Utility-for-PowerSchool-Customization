@@ -38,11 +38,31 @@ for (const packageName of packages) {
 const catalog = JSON.parse(read("IISD_Configuration", "pagecataloging/iisdConfiguration.json"));
 function checkCatalog(pages) {
   for (const page of pages) {
-    assert(keysByPackage.IISD_Configuration.has(page.title), `Missing catalog label: ${page.title}`);
+    assert(keysByPackage.IISD_Configuration.has(page.title), `Missing catalog MessageKey: ${page.title}`);
+    const version = page.version.split(".").map(Number);
+    assert(version[0] > 26 || (version[0] === 26 &&
+      (version[1] > 12 || (version[1] === 12 && version[2] > 101))),
+      `${page.htmlID}: catalog version must advance to refresh installed menu entries`);
     if (page.children) checkCatalog(page.children);
   }
 }
 checkCatalog(catalog.pages);
+const adminPortalPages = catalog.pages[0].children.filter(page =>
+  typeof page.pageURL === "string" && /^\/admin\/iisd_configuration\/adminportal\/[^/]+\.html$/.test(page.pageURL));
+assert.strictEqual(adminPortalPages.length, 5, "All settings pages must be cataloged under adminportal");
+for (const page of adminPortalPages) {
+  assert(fs.existsSync(path.join(root, "IISD_Configuration", "web_root", page.pageURL.slice(1))),
+    `Missing admin portal page: ${page.pageURL}`);
+}
+assert(fs.existsSync(path.join(root, "IISD_Configuration", "web_root", "admin", "iisd_configuration", "registrations.html")),
+  "The registrations page must remain outside adminportal");
+const teacherPortalPages = catalog.pages[1].children.filter(page =>
+  typeof page.pageURL === "string" && /^\/admin\/iisd_configuration\/teacherportal\/[^/]+\.html$/.test(page.pageURL));
+assert.strictEqual(teacherPortalPages.length, 1, "The teacher portal settings page must be cataloged");
+for (const page of teacherPortalPages) {
+  assert(fs.existsSync(path.join(root, "IISD_Configuration", "web_root", page.pageURL.slice(1))),
+    `Missing teacher portal page: ${page.pageURL}`);
+}
 
 const staffRegistration = JSON.parse(read("IISD_Staff_Extensions",
   "web_root/admin/iisd_configuration/registrations/registration_IISD_Staff_Extensions.json"));
@@ -108,12 +128,21 @@ for (const [file, preference, definition] of [
 }
 
 for (const name of ["staff_demographics", "student_demographics", "student_edittransfer1", "student_emergency"]) {
-  assert(read("IISD_Configuration", `web_root/admin/iisd_configuration/settings_${name}.html`)
+  assert(read("IISD_Configuration", `web_root/admin/iisd_configuration/adminportal/settings_${name}.html`)
     .includes("~[pref:iisd_registration_index]"), `${name}: settings must expose the registration preference`);
 }
 
 const teacherPortalFragment = read("IISD_Student_Extensions",
   "web_root/teachers/studentpages/demo.iisd_configuration.content.footer.txt");
+assert(teacherPortalFragment.includes('id="iisd-teacher-registration-snapshot"') &&
+  teacherPortalFragment.includes("~[pref:iisd_teacher_student_demo_registrations]") &&
+  read("IISD_Configuration", "web_root/admin/iisd_configuration/teacherportal/settings_student_demo.html")
+    .includes('name="[pref]iisd_teacher_student_demo_registrations"'),
+  "Admin teacher settings must publish the registration snapshot consumed in the teacher portal");
+for (const match of teacherPortalFragment.matchAll(/<script src="(\/admin\/iisd_configuration\/[^"?]+)/g)) {
+  assert(fs.existsSync(path.join(root, "IISD_Configuration", "web_root", match[1])),
+    `Teacher portal fragment: missing shared script ${match[1]}`);
+}
 for (const match of teacherPortalFragment.matchAll(/~\[text:(iisd_student_extensions\.[^\]]+)\]/g)) {
   assert(keysByPackage.IISD_Student_Extensions.has(match[1]),
     `Teacher portal fragment: missing student extension label ${match[1]}`);

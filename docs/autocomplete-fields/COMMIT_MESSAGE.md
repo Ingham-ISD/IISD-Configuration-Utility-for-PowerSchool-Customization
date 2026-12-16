@@ -19,7 +19,7 @@ to allow administrators to toggle between strict CodeSet validation and free-for
 ## Files Changed
 - web_root/admin/faculty/edit.iisd_configuration.content.footer.txt
 - web_root/admin/faculty/new.iisd_configuration.content.footer.txt
-- web_root/admin/iisd_configuration/settings_staff_demographics.html
+- web_root/admin/iisd_configuration/adminportal/settings_staff_demographics.html
 - web_root/admin/iisd_configuration/scripts/staff-edit.js
 - web_root/admin/iisd_configuration/scripts/staff-settings.js
 
@@ -74,7 +74,7 @@ Addresses feature request: Faculty edit/new page autocomplete for CodeSet fields
 **Lines Modified:** Department, Program, Supervised By rows
 **Changes:** Identical to edit page template
 
-### File 3: settings_staff_demographics.html
+### File 3: adminportal/settings_staff_demographics.html
 **Type:** HTML structure change
 **Lines Modified:** Additional mappings table header
 **Changes:**

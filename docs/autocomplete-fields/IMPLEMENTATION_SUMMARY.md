@@ -37,7 +37,7 @@ The faculty edit/new page has been updated to replace static dropdowns with sear
 ### 3. Configuration Page Settings
 
 #### File Updated:
-- `web_root/admin/iisd_configuration/settings_staff_demographics.html`
+- `web_root/admin/iisd_configuration/adminportal/settings_staff_demographics.html`
 
 #### Changes:
 - Added new column header "Allow Free-Form" to the Additional mappings table

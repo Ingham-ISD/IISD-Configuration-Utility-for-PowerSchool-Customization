@@ -5,7 +5,7 @@
 	xsi:schemaLocation="http://plugin.powerschool.pearson.com plugin.xsd"
 	name="IISD Staff Extensions"
 	description="Faculty extension schema and page fragments for IISD Configuration."
-	version="26.12.148"
+	version="26.12.152"
 >
 	<autoinstall required="true">
 		<autoredeploy />

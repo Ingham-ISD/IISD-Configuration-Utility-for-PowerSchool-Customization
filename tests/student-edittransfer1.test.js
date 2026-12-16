@@ -67,6 +67,7 @@ var studentRegistration = eval("(" + source("IISD_Student_Extensions\\web_root\\
 assert(window.IISDRegistrations.merge([{ filename: "registration_IISD_Student_Extensions.json", data: studentRegistration }],
   "student-edittransfer1", transferDefinition, []).length === 0, "Transfer registration must load");
 var emergencyDefinition = null;
+var teacherDefinition = null, teacherRows = null;
 var defaults = transferDefinition.fields.map(function (field) { return [field[0], field[1]]; });
 var extensionFields = transferDefinition.extensionFields;
 var config = transferDefinition.makeDefaultConfig();
@@ -213,8 +214,8 @@ assert(!getRowsForColumnGroup(districtGroup).length && errors.length === 1,
 var footer = source("IISD_Student_Extensions\\web_root\\admin\\students\\edittransfer1.iisd_student_extensions.content.footer.txt");
 var pageFragment = source("IISD_Configuration\\web_root\\admin\\students\\edittransfer1.iisd_configuration.content.footer.txt");
 var catalog = source("IISD_Configuration\\pagecataloging\\iisdConfiguration.json");
-assert(catalog.indexOf('"/admin/iisd_configuration/settings_student_edittransfer1.html"') !== -1 &&
-  fso.FileExists(fso.BuildPath(root, "IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_student_edittransfer1.html")),
+assert(catalog.indexOf('"/admin/iisd_configuration/adminportal/settings_student_edittransfer1.html"') !== -1 &&
+  fso.FileExists(fso.BuildPath(root, "IISD_Configuration\\web_root\\admin\\iisd_configuration\\adminportal\\settings_student_edittransfer1.html")),
   "Transfer navigation must point to the existing settings page");
 assert(pageFragment.indexOf("~[pref:iisd_student_edittransfer1_config]") !== -1 &&
   footer.indexOf("[Students.U_IISD_Students]Graduation_Date") !== -1 &&

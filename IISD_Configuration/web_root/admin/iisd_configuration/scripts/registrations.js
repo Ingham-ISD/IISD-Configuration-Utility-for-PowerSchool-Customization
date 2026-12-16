@@ -8,7 +8,7 @@ window.IISDRegistrations = (function () {
   var rowPattern = /^[A-Za-z][A-Za-z0-9_-]{0,159}$/;
   var pagePaths = {
     "staff-new": true, "staff-edit": true, "student-demographics": true,
-    "student-edittransfer1": true, "student-emergency": true
+    "student-edittransfer1": true, "student-emergency": true, "teacher-student-demo": true
   };
 
   function key(field) {
@@ -25,14 +25,15 @@ window.IISDRegistrations = (function () {
       throw new Error("Invalid CodeSet registrations.");
     }
     (manifest.codeSets || []).forEach(function (entry) {
-      var isStudent = entry && typeof entry.page === "string" && entry.page.indexOf("student-") === 0;
+      var isStudent = entry && typeof entry.page === "string" &&
+        (entry.page.indexOf("student-") === 0 || entry.page === "teacher-student-demo");
       if (!entry || typeof entry.key !== "string" || !identifierPattern.test(entry.key) ||
         (!isStudent && (typeof entry.legacyLabel !== "string" || !entry.legacyLabel.trim() || entry.legacyLabel.length > 200)) ||
         typeof entry.field !== "string" || !identifierPattern.test(entry.field) ||
         typeof entry.optionsId !== "string" || !rowPattern.test(entry.optionsId) ||
         (typeof entry.codeType !== "undefined" &&
           (typeof entry.codeType !== "string" || !entry.codeType.trim() || entry.codeType.length > 200)) ||
-        (isStudent && (entry.page !== "student-demographics" ||
+        (isStudent && ((entry.page !== "student-demographics" && entry.page !== "teacher-student-demo") ||
           (entry.optionsKind !== "codeset" && entry.optionsKind !== "datalist") ||
           (entry.optionsKind === "codeset" && !entry.codeType) ||
           (entry.optionsKind === "datalist" && (typeof entry.listLabel !== "string" ||
@@ -103,7 +104,8 @@ window.IISDRegistrations = (function () {
     var groupedFields = Object.create(null);
     (manifest.columnGroups || []).forEach(function (group) {
       if (!group || typeof group.id !== "string" || !/^group-[A-Za-z0-9_-]{1,73}$/.test(group.id) ||
-        typeof group.page !== "string" || group.page.indexOf("student-") !== 0 ||
+        typeof group.page !== "string" ||
+        (group.page.indexOf("student-") !== 0 && group.page !== "teacher-student-demo") ||
         !Object.prototype.hasOwnProperty.call(manifest.pages, group.page) ||
         typeof group.label !== "string" || !group.label.trim() || group.label.length > 200 ||
         group.layout !== "horizontal" || typeof group.containerId !== "string" ||
@@ -296,11 +298,32 @@ window.IISDRegistrations = (function () {
     return errors;
   }
 
-  function load($j, page, definition, savedMappings, complete) {
+  function load($j, page, definition, savedMappings, complete, useTeacherSnapshot) {
     var errors = [];
     function report(message) {
       errors.push(message);
       console.warn("IISD Registrations: " + message);
+    }
+    if (useTeacherSnapshot) {
+      var snapshotField = typeof document === "undefined" ? null :
+        document.getElementById("iisd-teacher-registration-snapshot");
+      var snapshot;
+      try {
+        snapshot = JSON.parse(snapshotField ? snapshotField.value : "");
+        if (page !== "teacher-student-demo" || !snapshot || snapshot.version !== 1 ||
+          !Array.isArray(snapshot.manifests) || snapshot.manifests.some(function (entry) {
+            return !entry || typeof entry.filename !== "string" || !filenamePattern.test(entry.filename) ||
+              !entry.data || !entry.data.pages || !entry.data.pages[page];
+          })) throw new Error("Invalid teacher registration snapshot.");
+      } catch (error) {
+        report("Teacher registration metadata is missing or invalid. Ask an administrator to open and save " +
+          "Teacher Student Demographics Settings to refresh it.");
+        complete(errors);
+        return;
+      }
+      merge(snapshot.manifests, page, definition, savedMappings).forEach(report);
+      complete(errors);
+      return;
     }
     function loadIndex(index) {
       if (!index || index.version !== 1 || !Array.isArray(index.files) ||
@@ -317,9 +340,9 @@ window.IISDRegistrations = (function () {
       var manifests = new Array(filenames.length);
       var remaining = filenames.length;
       function finish() {
-        merge(manifests.filter(function (entry) { return !!entry; }), page, definition, savedMappings)
-          .forEach(report);
-        complete(errors);
+        var loaded = manifests.filter(function (entry) { return !!entry; });
+        merge(loaded, page, definition, savedMappings).forEach(report);
+        complete(errors, loaded);
       }
       if (!remaining) { finish(); return; }
       filenames.forEach(function (name, index) {

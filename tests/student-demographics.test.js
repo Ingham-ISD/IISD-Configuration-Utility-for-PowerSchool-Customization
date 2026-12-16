@@ -74,6 +74,7 @@ var defaults = definition.fields, studentFields = definition.studentFields;
 var extensionFields = definition.extensionFields, defaultExtensionMappings = definition.defaultExtensionMappings;
 var transferDefinition = null;
 var emergencyDefinition = null;
+var teacherDefinition = null, teacherRows = null;
 new Function(settings);
 new Function(runtime);
 eval(settings.substring(settings.indexOf("var michiganGeneralStudentFields"), settings.indexOf("// Exit when this shared script")));
@@ -120,7 +121,7 @@ assert(otherDefaults.additionalFields[0].label === "School Email" &&
   "Student definition must create independent default mappings");
 config = makeDefaultConfig();
 [
-  ["IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_student_demographics.html", "student-settings.js"],
+  ["IISD_Configuration\\web_root\\admin\\iisd_configuration\\adminportal\\settings_student_demographics.html", "student-settings.js"],
   ["IISD_Configuration\\web_root\\admin\\students\\generaldemographics.iisd_configuration.content.footer.txt", "student-edit.js"]
 ].forEach(function (entry) {
   var markup = source(entry[0]);
@@ -178,7 +179,7 @@ assert(config.hiddenFields.join(",") === config.additionalFields.filter(function
   return mapping.source === "extension";
 }).map(getMappingOrderKey).join(","),
   "All release-default student extension mappings must start hidden, matching the supplied PowerSchool defaults");
-assert(runtime.indexOf("config = (transferDefinition || emergencyDefinition || demographicsDefinition).makeDefaultConfig()") !== -1,
+assert(runtime.indexOf("config = (teacherDefinition || transferDefinition || emergencyDefinition || demographicsDefinition).makeDefaultConfig()") !== -1,
   "An empty runtime preference must use the same release defaults as the settings page");
 var saved = {
   order: ["dob", "Name", "mapping:mapping-custom-school"],
@@ -243,7 +244,7 @@ assert(restored.order[0] === "submit:submit-1" && restored.order[1] === "dob" &&
   restored.order.indexOf("submit:bad id") === -1,
   "Student reload and import normalization must preserve unique Submit buttons and their positions");
 ["student", "staff"].forEach(function (page) {
-  var markup = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_" + page + "_demographics.html");
+  var markup = source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\adminportal\\settings_" + page + "_demographics.html");
   assert(markup.indexOf('id="add-field"') === -1 && markup.indexOf("Add a field mapping") === -1 &&
     markup.indexOf('id="additional-fields"') === -1 && markup.indexOf('id="extension-field-catalog"') !== -1,
     "Settings must omit the additional mappings table while retaining the catalog: " + page);
@@ -297,8 +298,8 @@ assert(restored.order.join(",") === "group:group-homeaddress" &&
   !getOrderableFields().some(function (field) { return field.key === "Neighborhood"; }),
   "Saved configs must not show Area/Neighborhood separately when Home Address already contains its row");
 saved = null;
-assert(source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_student_demographics.html").indexOf('id="reset-config"') !== -1 &&
-  source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\settings_staff_demographics.html").indexOf('id="reset-config"') !== -1,
+assert(source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\adminportal\\settings_student_demographics.html").indexOf('id="reset-config"') !== -1 &&
+source("IISD_Configuration\\web_root\\admin\\iisd_configuration\\adminportal\\settings_staff_demographics.html").indexOf('id="reset-config"') !== -1,
   "Both settings pages must offer an explicit release-default reset");
 assert(settings.indexOf("if (!hasSavedConfiguration) mergeDeployedColumnGroups(config)") !== -1 &&
   runtime.indexOf("if (!hasSavedConfiguration) applyDeployedColumnGroups(defaultsConfig)") !== -1 &&
@@ -451,6 +452,11 @@ mappingRows.existing = wrapped([elements.generalDemoPageTRHomePhone]);
 found = getRowsByFieldName("mapping:existing");
 assert(found.length === 1 && found[0][0] === elements.generalDemoPageTRHomePhone &&
   elements.generalDemoPageTRHomePhone.id === "home", "Mapped native rows must retain their PowerSchool IDs");
+teacherRows = { rows: { homePhone: wrapped([elements.generalDemoPageTRHomePhone]) } };
+found = getRowsByFieldName("homePhone", false);
+assert(found.length === 1 && found[0][0] === elements.generalDemoPageTRHomePhone,
+  "Teacher group members must resolve to their localized native rows");
+teacherRows = null;
 var legalNameRow = row();
 elements.legalLastName = { row: legalNameRow };
 found = getRowsByFieldName("LegalName");

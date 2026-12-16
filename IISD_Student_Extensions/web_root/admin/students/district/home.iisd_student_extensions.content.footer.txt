@@ -1,3 +1,5 @@
+<input id="iisd-district-home-act-writing-enabled" type="hidden"
+  value="~[pref:iisd_student_district_home_act_writing]">
 <table id="iisd-district-act-row-template" style="display:none">
   <tbody>
     <tr>
@@ -32,6 +34,11 @@
 
 <script>
   $j(function () {
+    if ($j("#iisd-district-home-act-writing-enabled").val() === "false") {
+      $j("#iisd-district-act-row-template").remove();
+      return;
+    }
+
     function findNativeInput(referenceId) {
       var $reference = $j("#" + referenceId);
       var name = $reference.attr("name");

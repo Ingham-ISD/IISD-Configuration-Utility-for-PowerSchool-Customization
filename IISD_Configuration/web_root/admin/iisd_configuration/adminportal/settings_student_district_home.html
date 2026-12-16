@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>IISD Student District Home Settings</title>
+  ~[wc:commonscripts]
+  <link href="/images/css/screen.css" rel="stylesheet" media="screen">
+  <link href="/images/css/print.css" rel="stylesheet" media="print">
+</head>
+
+<body>
+  ~[wc:admin_header_css]
+  <a href="/admin/home.html" target="_top">Start Page</a> &gt; Student District Home Settings
+  ~[wc:admin_navigation_css]
+  <div class="box-round">
+    <form action="/admin/changesrecorded.white.html" method="POST" id="student-district-home-config-form">
+      ~[if#MISCACCESS.security.pagemod=/admin/district/misc-district.html]
+      <h2>Student District Home</h2>
+      <p>Choose whether ACT Writing should be added. Yes applies the current ACT/LEP/ESL field layout; No leaves
+        the page unchanged.</p>
+      <label for="act-writing-enabled">Should ACT Writing be added?</label>
+      <select id="act-writing-enabled" name="[pref]iisd_student_district_home_act_writing">
+        <option value="true">Yes</option>
+        <option value="false">No</option>
+      </select>
+      <textarea id="saved-act-writing-setting" hidden>~[pref:iisd_student_district_home_act_writing]</textarea>
+      <input type="hidden" name="ac" value="prim">
+      <div class="button-row">~[submitbutton]</div>
+      [/if#MISCACCESS]
+    </form>
+  </div>
+  <script>
+    (function () {
+      var savedSetting = document.getElementById("saved-act-writing-setting");
+      if (!savedSetting) return;
+      var setting = savedSetting.value.replace(/^\s+|\s+$/g, "").toLowerCase();
+      document.getElementById("act-writing-enabled").value = setting === "false" ? "false" : "true";
+    })();
+  </script>
+  ~[wc:admin_footer_css]
+</body>
+
+</html>

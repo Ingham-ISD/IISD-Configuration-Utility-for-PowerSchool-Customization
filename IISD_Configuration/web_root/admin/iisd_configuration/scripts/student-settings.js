@@ -13,8 +13,12 @@ require(["jquery"], function ($j) {
   if (!$form.length) return;
   var transferDefinition = $form.attr("data-iisd-module") === "transfer" ? window.IISDTransferDefinition : null;
   var emergencyDefinition = $form.attr("data-iisd-module") === "emergency" ? window.IISDEmergencyDefinition : null;
-  var isDemographics = $form.attr("data-iisd-module") !== "transfer" && $form.attr("data-iisd-module") !== "emergency";
-  var definition = isDemographics ? window.IISDStudentDemographicsDefinition : (transferDefinition || emergencyDefinition);
+  var isTeacherDemo = $form.attr("data-iisd-module") === "teacher-demo";
+  var teacherDefinition = isTeacherDemo ? window.IISDTeacherStudentDemoDefinition : null;
+  var isDemographics = $form.attr("data-iisd-module") !== "transfer" &&
+    $form.attr("data-iisd-module") !== "emergency" && !isTeacherDemo;
+  var definition = isDemographics ? window.IISDStudentDemographicsDefinition :
+    (transferDefinition || emergencyDefinition || teacherDefinition);
   if (!definition) {
     console.error("IISD Student: page definition could not be loaded.");
     window.IISDConfigurationTransfer.setStatus($j("#config-status"), "Student settings could not be loaded. Contact an administrator.", "error");
@@ -88,6 +92,7 @@ require(["jquery"], function ($j) {
     try {
       var value = JSON.parse($configField.val() || "{}");
       if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid configuration.");
+      if (teacherDefinition) value = teacherDefinition.migrateLegacyConfig(value);
       if (typeof value.autocompleteSettings !== "undefined" &&
         (!value.autocompleteSettings || typeof value.autocompleteSettings !== "object" ||
           Array.isArray(value.autocompleteSettings))) throw new Error("Invalid autocomplete settings.");
@@ -641,6 +646,7 @@ require(["jquery"], function ($j) {
     mapping.orderId = id;
     config.additionalFields.push(mapping);
     config.order.push(getMappingOrderKey(mapping));
+    if (teacherDefinition) config.readOnlyFields.push(getMappingOrderKey(mapping));
   }
 
   /** Add an empty group and place it at the end of the current order. */
@@ -1310,7 +1316,13 @@ require(["jquery"], function ($j) {
     $catalogBody.empty();
     studentFields.concat(extensionFields).forEach(function (field) {
       var source = field.source || "extension";
+      var builtInKey = teacherDefinition ? teacherDefinition.builtInKey(field) : "";
       function isAdded() {
+        if (builtInKey) return config.order.indexOf(builtInKey) !== -1 || config.order.some(function (key) {
+          var row = parseGroupRowOrderKey(key);
+          return row && row.fieldKey === builtInKey;
+        }) ||
+          config.columnGroups.some(function (group) { return group.members.indexOf(builtInKey) !== -1; });
         return config.additionalFields.some(function (mapping) {
           return mapping.source === source && mapping.field.toLowerCase() === field.field.toLowerCase() &&
             (source === "student" || mapping.table.toLowerCase() === field.table.toLowerCase() ||
@@ -1325,7 +1337,7 @@ require(["jquery"], function ($j) {
 
       var $add = $j("<button>")
         .attr("type", "button")
-        .text("Add to mappings")
+        .text(builtInKey && isAdded() ? "Included in page" : "Add to mappings")
         .prop("disabled", isAdded())
         .on("click", function () {
           if (isAdded()) {
@@ -1333,6 +1345,16 @@ require(["jquery"], function ($j) {
             return;
           }
 
+          if (builtInKey) {
+            config.order.push(builtInKey);
+            if (config.readOnlyFields.indexOf(builtInKey) === -1) config.readOnlyFields.push(builtInKey);
+            renderOrder();
+            renderColumnGroups();
+            renderExtensionCatalog();
+            persistToField();
+            setStatus(field.label + " added. Save configuration to keep it.");
+            return;
+          }
           var providerGroup = window.IISDRegistrations &&
             window.IISDRegistrations.findProviderGroup(definition, field);
           var existingGroup = providerGroup && getGroupById(providerGroup.id);
@@ -1451,18 +1473,50 @@ require(["jquery"], function ($j) {
   });
 
   // Only an empty preference receives defaults automatically; saved preferences change on explicit reset.
-  config = readConfig();
+  config = teacherDefinition ? makeDefaultConfig() : readConfig();
   if (!window.IISDRegistrations) {
     window.IISDConfigurationTransfer.setStatus($j("#registration-status"),
       "Registration loader is unavailable; only built-in fields are shown.", "error");
     console.error("IISD Student: registration loader could not be loaded.");
+    if (teacherDefinition && hasSavedConfiguration) {
+      setStatus("The saved teacher configuration cannot be loaded without registrations.", "error");
+      return;
+    }
     loadReleaseDefaults();
   } else {
-    var registrationPage = transferDefinition ? "student-edittransfer1" :
+    var registrationPage = teacherDefinition ? "teacher-student-demo" : transferDefinition ? "student-edittransfer1" :
       (emergencyDefinition ? "student-emergency" : "student-demographics");
-    window.IISDRegistrations.load($j, registrationPage, definition, config.additionalFields, function (errors) {
-      if (!hasSavedConfiguration) config = makeDefaultConfig();
+    window.IISDRegistrations.load($j, registrationPage, definition, config.additionalFields, function (errors, manifests) {
+      if (teacherDefinition) {
+        if (errors.length) {
+          setStatus("Teacher registration metadata could not be refreshed: " + errors.join(" ") +
+            " Changes cannot be saved until registrations load successfully.", "error");
+          return;
+        }
+        $j("#iisd-teacher-registration-value").val(JSON.stringify({
+          version: 1,
+          manifests: manifests.filter(function (entry) { return !!entry.data.pages[registrationPage]; })
+        }));
+      }
+      if (teacherDefinition && hasSavedConfiguration) {
+        try {
+          config = readConfig(true);
+        } catch (error) {
+          console.error("IISD Teacher Student Demographics: saved configuration could not be loaded.", error);
+          setStatus("The saved teacher configuration could not be loaded: " + error.message, "error");
+          return;
+        }
+      } else if (!hasSavedConfiguration) config = makeDefaultConfig();
       else normalizeRegisteredMappings(config.additionalFields);
+      if (teacherDefinition && config.additionalFields.some(function (mapping) {
+        var catalog = mapping.source === "student" ? studentFields : extensionFields;
+        if (mapping.source !== "student" && mapping.source !== "extension") return false;
+        return !catalog.some(function (field) {
+          return field.field.toLowerCase() === mapping.field.toLowerCase() &&
+            (mapping.source !== "extension" || field.table.toLowerCase() === mapping.table.toLowerCase() ||
+              field.dbTableName.toLowerCase() === mapping.table.toLowerCase());
+        });
+      })) errors.push("One or more saved teacher fields are missing their registrations.");
       window.IISDRegistrations.applyProviderGroupLayouts(definition, config);
       window.IISDConfigurationTransfer.setStatus($j("#registration-status"),
         errors.length ? "Registration: " + errors.join(" ") : "", "warning");
@@ -1472,7 +1526,7 @@ require(["jquery"], function ($j) {
   function loadReleaseDefaults() {
     var defaultsRequest = !isDemographics
       ? $j.Deferred().resolve({ groups: [] }).promise()
-      : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.156");
+      : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.165");
     defaultsRequest
       .done(function (defaultsConfig) {
         // Validate the fetched defaults independently; a malformed optional file should not
@@ -1538,11 +1592,14 @@ require(["jquery"], function ($j) {
         settingsInitialized = true;
         $initiallyEnabledInputs.prop("disabled", false);
         window.IISDConfigurationTransfer.setup($j, {
-          type: transferDefinition ? "student-edittransfer1" : emergencyDefinition ? "student-emergency" : "student",
+          type: teacherDefinition ? "teacher-student-demo" :
+            transferDefinition ? "student-edittransfer1" : emergencyDefinition ? "student-emergency" : "student",
           getConfig: function () { return config; },
           validateConfig: function (value) {
+            if (teacherDefinition) value = teacherDefinition.migrateLegacyConfig(value);
             window.IISDConfigurationTransfer.validateConfig(value,
-              transferDefinition ? "student-edittransfer1" : emergencyDefinition ? "student-emergency" : "student",
+              teacherDefinition ? "teacher-student-demo" :
+                transferDefinition ? "student-edittransfer1" : emergencyDefinition ? "student-emergency" : "student",
               validMapping, validColumnGroup);
             var previous = $configField.val();
             try {

@@ -2,7 +2,7 @@
 <html>
 
 <head>
-  <title>IISD Student Demographics Settings</title>
+  <title>IISD Staff Demographics Settings</title>
   ~[wc:commonscripts]
   <link href="/images/css/screen.css" rel="stylesheet" media="screen">
   <link href="/images/css/print.css" rel="stylesheet" media="print">
@@ -91,61 +91,34 @@
 
 <body>
   ~[wc:admin_header_css]
-  <a href="/admin/home.html" target="_top">Start Page</a> &gt; Student Demographics Settings
+  <a href="/admin/home.html" target="_top">Start Page</a> &gt; Staff Demographics Settings
   ~[wc:admin_navigation_css]
   <div class="box-round">
-    <form action="/admin/changesrecorded.white.html" method="POST" id="student-config-form">
+    <form action="/admin/changesrecorded.white.html" method="POST" id="faculty-config-form">
       ~[if#MISCACCESS.security.pagemod=/admin/district/misc-district.html]
-      <h2>Student demographics fields</h2>
+      <h2>Faculty form fields</h2>
       <p>
         <button type="button" id="export-config" disabled>Export configuration</button>
         <button type="button" id="import-config" disabled>Import configuration</button>
         <button type="button" id="reset-config" disabled>Reset field configuration to release defaults</button>
         <input type="file" id="import-config-file" accept=".json,application/json" hidden>
       </p>
-      <p class="notice">Export includes unsaved changes. Import replaces the current configuration after confirmation.
-      </p>
+      <p class="notice">Export includes unsaved changes. Import replaces the current configuration after confirmation.</p>
       <p id="config-info" class="config-status" role="status" aria-live="polite"></p>
       <section id="status-messages" hidden>
         <h3>Errors and warnings</h3>
         <p id="config-status" class="config-status" role="status" aria-label="Configuration status" aria-live="polite"></p>
         <p id="registration-status" class="config-status" role="status" aria-label="Registration status" aria-live="polite"></p>
       </section>
-      <p class="notice">Choose the order of the standard student fields and configure supported additional fields. This page
-        stores configuration only; it does not create database columns or extension tables.</p>
-      <h3>PowerSchool Preference Settings</h3>
-      <table class="grid">
-        <tbody>
-          <tr>
-            <td class="bold">
-              <label
-                for="student-legal-name-enabled">~[text:psx.htmlc.admin.identity.studentsPreferredNameDOSettings.enable_student_legal_name_fields]</label>
-            </td>
-            <td style="text-align: center;">
-              <input id="student-legal-name-enabled" type="checkbox" name="[pref]PSSR_StuCoreFields_LegalNameEnabled"
-                value="1">
-            </td>
-          </tr>
-          <tr>
-            <td class="bold">
-              <label for="disableOriginalContactTypes">
-                ~[text:psx.html.admin_district.misc-district.disable_original_contact_types]
-              </label>
-            </td>
-            <td style="text-align: center;">
-              <input id="disableOriginalContactTypes" type="checkbox" name="[pref]disable_original_contact_types"
-                value="1">
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <p class="notice">Choose the order of the standard faculty fields and configure supported additional fields for the
+        Staff Demographics and New Staff Member pages. This page stores configuration only; it does not create database columns
+        or extension tables.</p>
       <h3>Column groups</h3>
       <p class="notice">A group replaces its member fields in the main order. Existing headers are matched by exact
-        visible text in a row with a <code>headerRow</code> class (case-insensitive) or by row ID; a new header can be
-        generated when the group
-        is added. Only group header rows may be generated at runtime. Student field rows are moved complete.
-        Grouped columns can be reordered within their group. Allow Free-Form controls whether
-        supported fields accept values outside their listed options; unchanged existing values are preserved.</p>
+        visible text in a row with a <code>headerRow</code> class (case-insensitive) or by row ID; a new header can be generated when the group
+        is added. Only group header rows may be generated at runtime. Faculty field rows are moved complete.
+        Grouped columns can be reordered within their group. Allow Free-Form is configured independently
+        for each CodeSet-backed field; an unchecked box accepts only CodeSet values (and preserves unchanged legacy values).</p>
       <div class="group-editor">
         <label>Group header text<input id="new-group-label" type="text" maxlength="80"></label>
         <label>Header behavior
@@ -160,10 +133,9 @@
       </div>
       <p><button type="button" id="add-column-group">Add column group</button></p>
       <div id="column-groups"></div>
-      <h3>Student demographics field order</h3>
+      <h3>Faculty field order</h3>
       <p>Drag a field by its grabber to change the order. You can also focus a grabber and use the Up or Down arrow key.
-        Choose Read/Write, Read-only, or Hidden for each field. Hidden rows remain enabled and their values are
-        submitted;
+        Choose Read/Write, Read-only, or Hidden for each field. Hidden rows remain enabled and their values are submitted;
         hiding is not a security restriction. Extension fields use PowerSchool's standard
         read/write field notation and default to a DCID join. Use the Action column to remove an additional mapping from the main order and
         delete it; first remove grouped mappings from their group.</p>
@@ -181,15 +153,14 @@
         </thead>
         <tbody></tbody>
       </table>
-      <h3>Available additional student fields</h3>
-      <p class="notice">Add student and extension fields supplied by installed plugins below. School Email, Personal Email, and Ethnic
-        Code mappings are included in fresh and reset configurations when registered and can be removed above. The Michigan fields require the state extension
-        to be installed; editable fields use text inputs. Fields already in the configuration cannot be added again.</p>
+      <h3>Available faculty extension fields</h3>
+      <p class="notice">Add installed extension fields from indexed plugin registrations.
+        Fields already in the configuration cannot be added again.</p>
       <table class="grid" id="extension-field-catalog">
         <thead>
           <tr>
             <th>Field</th>
-            <th>Source table</th>
+            <th>Extension table</th>
             <th>Core table</th>
             <th>Alternate core table</th>
             <th>Action</th>
@@ -197,7 +168,7 @@
         </thead>
         <tbody></tbody>
       </table>
-      <textarea id="iisd-config" name="[pref]iisd_student_demographics_config" hidden></textarea>
+      <textarea id="iisd-config" name="[pref]iisd_staff_demographics_config" hidden></textarea>
       <input type="hidden" name="ac" value="prim">
       <div class="button-row">
         ~[submitbutton]
@@ -206,10 +177,10 @@
     </form>
   </div>
   <textarea id="iisd-registration-preference" hidden>~[pref:iisd_registration_index]</textarea>
-  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.156"></script>
-  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.156"></script>
-  <script src="/admin/iisd_configuration/scripts/student-demographics-definition.js?v=26.12.156"></script>
-  <script src="/admin/iisd_configuration/scripts/student-settings.js?v=26.12.156"></script>
+  <script src="/admin/iisd_configuration/scripts/settings-import-export.js?v=26.12.165"></script>
+  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.165"></script>
+  <script src="/admin/iisd_configuration/scripts/staff-demographics-definition.js?v=26.12.165"></script>
+  <script src="/admin/iisd_configuration/scripts/staff-settings.js?v=26.12.165"></script>
   ~[wc:admin_footer_css]
 </body>
 

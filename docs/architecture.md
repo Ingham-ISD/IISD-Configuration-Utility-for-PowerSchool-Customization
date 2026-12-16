@@ -13,7 +13,7 @@ The plugin does not create database columns or CodeSets through the settings pag
 | `IISD_Configuration/` | Main plugin manifest, settings, catalogs, shared runtime scripts, and fragments that load the runtime and apply page styling. |
 | `IISD_Staff_Extensions/` | Faculty plugin manifest, schema, MessageKeys, and extension-field controls. |
 | `IISD_Student_Extensions/` | Student plugin manifest, schema, MessageKeys, extension-field controls, and the independent district-home fragment. |
-| `IISD_Configuration/pagecataloging/iisdConfiguration.json` | Adds the IISD settings navigation under System Management customizations. Page titles use MessageKeys without the `~[text:]` wrapper. |
+| `IISD_Configuration/pagecataloging/iisdConfiguration.json` | Adds the IISD settings navigation under System Management customizations. Titles use MessageKey lookups without the `~[text:]` wrapper. Increment affected catalog-entry versions when changing labels or destinations. |
 | `scripts/Package-IISD-Configuration.ps1` | Selects a plugin, increments its independent patch version, validates package contents, and manages per-project ZIP archives. Main-plugin builds also synchronize configured cache and documentation version references. |
 
 Use PowerSchool's RequireJS `jquery` module and its `$j` alias for DOM selection, updates, values, and event handlers wherever possible. Native JavaScript remains appropriate for data processing and browser APIs without an equivalent jQuery purpose.
@@ -28,7 +28,7 @@ Main-plugin page fragments expose the saved preferences, load the module definit
 
 All plugin JavaScript should use PowerSchool's provided RequireJS `jquery` module and its `$j` alias wherever possible, rather than global jQuery/`$` or native DOM APIs. Both the settings script and studentdemographics-page script now load the module with `require(["jquery"], function ($j) { ... })` and use `$j` for selection, DOM updates, values, and event handlers. Native JavaScript remains appropriate for non-DOM operations such as JSON parsing and array/object processing.
 
-The manifest name is `IISD Configuration`, its description is `Configurable form field ordering (native and extension).`, and its current version is `26.12.156`. JavaScript, autocomplete CSS, and default-group JSON requests include matching `?v=26.12.156` query parameters to invalidate stale browser caches after deployment. Run `.\scripts\Package-IISD-Configuration.ps1 -Project IISD_Configuration` to increment its patch component and produce `archives\IISD_Configuration\IISD_Configuration_v<version>.zip`. Inspect its side effects before running it. It marks automatic installation as required and enables automatic redeploy.
+The manifest name is `IISD Configuration`, its description is `Configurable form field ordering (native and extension).`, and its current version is `26.12.165`. JavaScript, autocomplete CSS, and default-group JSON requests include matching `?v=26.12.165` query parameters to invalidate stale browser caches after deployment. Run `.\scripts\Package-IISD-Configuration.ps1 -Project IISD_Configuration` to increment its patch component and produce `archives\IISD_Configuration\IISD_Configuration_v<version>.zip`. Inspect its side effects before running it. It marks automatic installation as required and enables automatic redeploy.
 
 ## Packaging and deployment
 

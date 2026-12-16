@@ -116,7 +116,7 @@ Save or clear based on validation
 2. `web_root/admin/faculty/new.iisd_configuration.content.footer.txt`
    - Same changes as edit page
 
-3. `web_root/admin/iisd_configuration/settings_staff_demographics.html`
+3. `web_root/admin/iisd_configuration/adminportal/settings_staff_demographics.html`
    - Added table header column "Allow Free-Form"
 
 ### JavaScript Files That Changed
