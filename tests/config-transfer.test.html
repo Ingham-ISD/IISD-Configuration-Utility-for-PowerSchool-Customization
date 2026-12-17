@@ -251,6 +251,18 @@
     assert(student.length === 0 && document.getElementById("config-status").textContent.indexOf("not a student") !== -1,
       "Student demographics must reject teacher student demographics exports");
 
+    var teacher504 = fixture("teacher-student-504");
+    document.getElementById("export-config").click();
+    var teacher504Json = await exported.text();
+    assert(filename === "iisd-teacher-student-504-configuration.json" &&
+      JSON.parse(teacher504Json).iisdExport.type === "teacher-student-504",
+      "504 exports must use their own type and filename");
+    await importText(teacher504Json);
+    assert(teacher504.length === 1 && teacher504[0].config.order.join(",") === "submit:submit-1,Name,submit:submit-2",
+      "504 configuration must round trip");
+    await importText(teacherJson);
+    assert(teacher504.length === 1, "504 settings must reject demographics exports");
+
     var faculty = fixture("faculty");
     await importText(studentJson);
     assert(faculty.length === 0 && document.getElementById("config-status").textContent.indexOf("not a faculty") !== -1,

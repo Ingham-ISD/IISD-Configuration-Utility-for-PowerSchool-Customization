@@ -1,0 +1,99 @@
+<textarea id="iisd-teacher-student-504-config" hidden>~[pref:iisd_teacher_student_504_config]</textarea>
+<textarea id="iisd-teacher-student-504-registration-snapshot"
+  hidden>~[pref:iisd_teacher_student_504_registrations]</textarea>
+<div hidden>
+  <table id="iisd-teacher-student-504-templates" class="linkDescList iisd-extension-templates">
+    <tr id="iisdStudent_cep">
+      <td class="bold"><label for="iisd-student-cep">~[text:iisd_student_extensions.html.teachers_studentpages.504.cep]</label></td>
+      <td><input id="iisd-student-cep" type="text" name="cep" value="~(CEP)"></td>
+    </tr>
+    <tr id="iisdStudent_mi_sped_iepdate">
+      <td class="bold"><label for="iisd-student-iep-date">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_date]</label></td>
+      <td><input id="iisd-student-iep-date" type="text" name="MI_SpEd_IEPdate" value="~(MI_SpEd_IEPdate)"></td>
+    </tr>
+    <tr id="iisdStudent_case_manager">
+      <td class="bold"><label for="iisd-student-case-manager">~[text:iisd_student_extensions.html.teachers_studentpages.504.case_manager]</label></td>
+      <td><input id="iisd-student-case-manager" type="text" name="CASE_MANAGER" value="~(CASE_MANAGER)"></td>
+    </tr>
+    <tr id="iisdStudent_service_coordinator">
+      <td class="bold"><label for="iisd-student-service-coordinator">~[text:iisd_student_extensions.html.teachers_studentpages.504.service_coordinator]</label></td>
+      <td><input id="iisd-student-service-coordinator" type="text" name="Service_Coordinator" value="~(Service_Coordinator)"></td>
+    </tr>
+    <tr id="iisdStudent_primary_disability">
+      <td class="bold"><label for="iisd-student-primary-disability">~[text:iisd_student_extensions.html.teachers_studentpages.504.primary_disability]</label></td>
+      <td><input id="iisd-student-primary-disability" type="text" name="Primary_Disability" value="~(Primary_Disability)"></td>
+    </tr>
+    <tr id="iisdStudent_mi_sped_additionaldisability">
+      <td class="bold"><label for="iisd-student-secondary-disability">~[text:iisd_student_extensions.html.teachers_studentpages.504.secondary_disability]</label></td>
+      <td><input id="iisd-student-secondary-disability" type="text" name="MI_SpEd_AdditionalDisability" value="~(MI_SpEd_AdditionalDisability)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc_comment">
+      <td class="bold"><label for="iisd-student-comment">~[text:iisd_student_extensions.html.teachers_studentpages.504.comment]</label></td>
+      <td><input id="iisd-student-comment" type="text" name="IEP_ACC_COMMENT" value="~(IEP_ACC_COMMENT)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc1">
+      <td class="bold"><label for="iisd-student-iep-accommodation-1">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_1]</label></td>
+      <td><input id="iisd-student-iep-accommodation-1" type="text" name="IEP_ACC1" value="~(IEP_ACC1)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc2">
+      <td class="bold"><label for="iisd-student-iep-accommodation-2">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_2]</label></td>
+      <td><input id="iisd-student-iep-accommodation-2" type="text" name="IEP_ACC2" value="~(IEP_ACC2)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc3">
+      <td class="bold"><label for="iisd-student-iep-accommodation-3">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_3]</label></td>
+      <td><input id="iisd-student-iep-accommodation-3" type="text" name="IEP_ACC3" value="~(IEP_ACC3)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc4">
+      <td class="bold"><label for="iisd-student-iep-accommodation-4">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_4]</label></td>
+      <td><input id="iisd-student-iep-accommodation-4" type="text" name="IEP_ACC4" value="~(IEP_ACC4)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc5">
+      <td class="bold"><label for="iisd-student-iep-accommodation-5">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_5]</label></td>
+      <td><input id="iisd-student-iep-accommodation-5" type="text" name="IEP_ACC5" value="~(IEP_ACC5)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc6">
+      <td class="bold"><label for="iisd-student-iep-accommodation-6">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_6]</label></td>
+      <td><input id="iisd-student-iep-accommodation-6" type="text" name="IEP_ACC6" value="~(IEP_ACC6)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc7">
+      <td class="bold"><label for="iisd-student-iep-accommodation-7">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_7]</label></td>
+      <td><input id="iisd-student-iep-accommodation-7" type="text" name="IEP_ACC7" value="~(IEP_ACC7)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc8">
+      <td class="bold"><label for="iisd-student-iep-accommodation-8">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_8]</label></td>
+      <td><input id="iisd-student-iep-accommodation-8" type="text" name="IEP_ACC8" value="~(IEP_ACC8)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc9">
+      <td class="bold"><label for="iisd-student-iep-accommodation-9">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_9]</label></td>
+      <td><input id="iisd-student-iep-accommodation-9" type="text" name="IEP_ACC9" value="~(IEP_ACC9)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc10">
+      <td class="bold"><label for="iisd-student-iep-accommodation-10">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_10]</label></td>
+      <td><input id="iisd-student-iep-accommodation-10" type="text" name="IEP_ACC10" value="~(IEP_ACC10)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc11">
+      <td class="bold"><label for="iisd-student-iep-accommodation-11">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_11]</label></td>
+      <td><input id="iisd-student-iep-accommodation-11" type="text" name="IEP_ACC11" value="~(IEP_ACC11)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc12">
+      <td class="bold"><label for="iisd-student-iep-accommodation-12">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_12]</label></td>
+      <td><input id="iisd-student-iep-accommodation-12" type="text" name="IEP_ACC12" value="~(IEP_ACC12)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc13">
+      <td class="bold"><label for="iisd-student-iep-accommodation-13">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_13]</label></td>
+      <td><input id="iisd-student-iep-accommodation-13" type="text" name="IEP_ACC13" value="~(IEP_ACC13)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc14">
+      <td class="bold"><label for="iisd-student-iep-accommodation-14">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_14]</label></td>
+      <td><input id="iisd-student-iep-accommodation-14" type="text" name="IEP_ACC14" value="~(IEP_ACC14)"></td>
+    </tr>
+    <tr id="iisdStudent_iep_acc15">
+      <td class="bold"><label for="iisd-student-iep-accommodation-15">~[text:iisd_student_extensions.html.teachers_studentpages.504.iep_accommodation_15]</label></td>
+      <td><input id="iisd-student-iep-accommodation-15" type="text" name="IEP_ACC15" value="~(IEP_ACC15)"></td>
+    </tr>
+  </table>
+</div>
+<script src="/admin/iisd_configuration/scripts/teacher-student-504-definition.js?v=26.12.169"></script>
+<script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.169"></script>
+<script src="/admin/iisd_configuration/scripts/group-layout.js?v=26.12.169"></script>
+<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.169"></script>

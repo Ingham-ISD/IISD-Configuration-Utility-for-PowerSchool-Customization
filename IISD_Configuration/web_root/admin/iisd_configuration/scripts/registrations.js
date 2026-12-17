@@ -8,7 +8,8 @@ window.IISDRegistrations = (function () {
   var rowPattern = /^[A-Za-z][A-Za-z0-9_-]{0,159}$/;
   var pagePaths = {
     "staff-new": true, "staff-edit": true, "student-demographics": true,
-    "student-edittransfer1": true, "student-emergency": true, "teacher-student-demo": true
+    "student-edittransfer1": true, "student-emergency": true, "teacher-student-demo": true,
+    "teacher-student-504": true
   };
 
   function key(field) {
@@ -306,18 +307,21 @@ window.IISDRegistrations = (function () {
     }
     if (useTeacherSnapshot) {
       var snapshotField = typeof document === "undefined" ? null :
-        document.getElementById("iisd-teacher-registration-snapshot");
+        document.getElementById(page === "teacher-student-504"
+          ? "iisd-teacher-student-504-registration-snapshot"
+          : "iisd-teacher-registration-snapshot");
       var snapshot;
       try {
         snapshot = JSON.parse(snapshotField ? snapshotField.value : "");
-        if (page !== "teacher-student-demo" || !snapshot || snapshot.version !== 1 ||
+        if ((page !== "teacher-student-demo" && page !== "teacher-student-504") ||
+          !snapshot || snapshot.version !== 1 ||
           !Array.isArray(snapshot.manifests) || snapshot.manifests.some(function (entry) {
             return !entry || typeof entry.filename !== "string" || !filenamePattern.test(entry.filename) ||
               !entry.data || !entry.data.pages || !entry.data.pages[page];
           })) throw new Error("Invalid teacher registration snapshot.");
       } catch (error) {
         report("Teacher registration metadata is missing or invalid. Ask an administrator to open and save " +
-          "Teacher Student Demographics Settings to refresh it.");
+          "the matching Teacher Student Page Settings page to refresh it.");
         complete(errors);
         return;
       }

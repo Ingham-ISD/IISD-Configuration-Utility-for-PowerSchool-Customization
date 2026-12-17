@@ -14,9 +14,11 @@ require(["jquery"], function ($j) {
   var transferDefinition = $form.attr("data-iisd-module") === "transfer" ? window.IISDTransferDefinition : null;
   var emergencyDefinition = $form.attr("data-iisd-module") === "emergency" ? window.IISDEmergencyDefinition : null;
   var isTeacherDemo = $form.attr("data-iisd-module") === "teacher-demo";
-  var teacherDefinition = isTeacherDemo ? window.IISDTeacherStudentDemoDefinition : null;
+  var isTeacher504 = $form.attr("data-iisd-module") === "teacher-504";
+  var teacherDefinition = isTeacherDemo ? window.IISDTeacherStudentDemoDefinition :
+    (isTeacher504 ? window.IISDTeacherStudent504Definition : null);
   var isDemographics = $form.attr("data-iisd-module") !== "transfer" &&
-    $form.attr("data-iisd-module") !== "emergency" && !isTeacherDemo;
+    $form.attr("data-iisd-module") !== "emergency" && !isTeacherDemo && !isTeacher504;
   var definition = isDemographics ? window.IISDStudentDemographicsDefinition :
     (transferDefinition || emergencyDefinition || teacherDefinition);
   if (!definition) {
@@ -1484,7 +1486,8 @@ require(["jquery"], function ($j) {
     }
     loadReleaseDefaults();
   } else {
-    var registrationPage = teacherDefinition ? "teacher-student-demo" : transferDefinition ? "student-edittransfer1" :
+    var registrationPage = isTeacher504 ? "teacher-student-504" :
+      teacherDefinition ? "teacher-student-demo" : transferDefinition ? "student-edittransfer1" :
       (emergencyDefinition ? "student-emergency" : "student-demographics");
     window.IISDRegistrations.load($j, registrationPage, definition, config.additionalFields, function (errors, manifests) {
       if (teacherDefinition) {
@@ -1493,7 +1496,7 @@ require(["jquery"], function ($j) {
             " Changes cannot be saved until registrations load successfully.", "error");
           return;
         }
-        $j("#iisd-teacher-registration-value").val(JSON.stringify({
+        $j(isTeacher504 ? "#iisd-teacher-504-registration-value" : "#iisd-teacher-registration-value").val(JSON.stringify({
           version: 1,
           manifests: manifests.filter(function (entry) { return !!entry.data.pages[registrationPage]; })
         }));
@@ -1526,7 +1529,7 @@ require(["jquery"], function ($j) {
   function loadReleaseDefaults() {
     var defaultsRequest = !isDemographics
       ? $j.Deferred().resolve({ groups: [] }).promise()
-      : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.165");
+      : $j.getJSON("/admin/iisd_configuration/student-demographics-default-column-groups.json?v=26.12.169");
     defaultsRequest
       .done(function (defaultsConfig) {
         // Validate the fetched defaults independently; a malformed optional file should not
@@ -1592,13 +1595,15 @@ require(["jquery"], function ($j) {
         settingsInitialized = true;
         $initiallyEnabledInputs.prop("disabled", false);
         window.IISDConfigurationTransfer.setup($j, {
-          type: teacherDefinition ? "teacher-student-demo" :
+          type: isTeacher504 ? "teacher-student-504" :
+            teacherDefinition ? "teacher-student-demo" :
             transferDefinition ? "student-edittransfer1" : emergencyDefinition ? "student-emergency" : "student",
           getConfig: function () { return config; },
           validateConfig: function (value) {
             if (teacherDefinition) value = teacherDefinition.migrateLegacyConfig(value);
             window.IISDConfigurationTransfer.validateConfig(value,
-              teacherDefinition ? "teacher-student-demo" :
+              isTeacher504 ? "teacher-student-504" :
+                teacherDefinition ? "teacher-student-demo" :
                 transferDefinition ? "student-edittransfer1" : emergencyDefinition ? "student-emergency" : "student",
               validMapping, validColumnGroup);
             var previous = $configField.val();

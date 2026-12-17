@@ -50,8 +50,10 @@ $cacheVersionFiles = @(
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\adminportal\settings_student_edittransfer1.html"; Count = 4; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\adminportal\settings_student_emergency.html"; Count = 4; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\teacherportal\settings_student_demo.html"; Count = 4; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\teacherportal\settings_student_504.html"; Count = 4; Packaged = $true },
     # This provider fragment references scripts owned by IISD_Configuration but is packaged separately.
     @{ Path = "IISD_Student_Extensions\web_root\teachers\studentpages\demo.iisd_configuration.content.footer.txt"; Count = 5; Packaged = $false },
+    @{ Path = "IISD_Student_Extensions\web_root\teachers\studentpages\504.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $false },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-settings.js"; Count = 1; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-edit.js"; Count = 1; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $true },
@@ -171,8 +173,10 @@ try {
             "web_root/admin/iisd_configuration/adminportal/settings_student_demographics.html",
             "web_root/admin/iisd_configuration/adminportal/settings_student_district_home.html",
             "web_root/admin/iisd_configuration/teacherportal/settings_student_demo.html",
+            "web_root/admin/iisd_configuration/teacherportal/settings_student_504.html",
             "web_root/admin/iisd_configuration/scripts/student-demographics-definition.js",
             "web_root/admin/iisd_configuration/scripts/teacher-student-demo-definition.js",
+            "web_root/admin/iisd_configuration/scripts/teacher-student-504-definition.js",
             "web_root/admin/iisd_configuration/scripts/teacher-student-demo-edit.js",
             "web_root/admin/iisd_configuration/adminportal/settings_student_edittransfer1.html",
             "web_root/admin/iisd_configuration/scripts/student-edittransfer1-definition.js",
@@ -206,7 +210,9 @@ try {
                     "web_root/admin/students/generaldemographics.iisd_student_extensions.content.footer.txt",
                     "web_root/admin/students/edittransfer1.iisd_student_extensions.content.footer.txt",
                     "web_root/admin/students/emergency.iisd_student_extensions.content.footer.txt",
-                    "web_root/admin/students/district/home.iisd_student_extensions.content.footer.txt"
+                    "web_root/admin/students/district/home.iisd_student_extensions.content.footer.txt",
+                    "web_root/teachers/studentpages/504.html",
+                    "web_root/teachers/studentpages/504.iisd_configuration.content.footer.txt"
                 )
             }
         }

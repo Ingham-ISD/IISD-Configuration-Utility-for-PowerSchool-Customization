@@ -41,6 +41,7 @@ function page(module, saved) {
     "#student-config-form": element(),
     "#iisd-config": element(saved || ""),
     "#iisd-teacher-registration-value": element(),
+    "#iisd-teacher-504-registration-value": element(),
     "#field-order tbody": element(),
     "#column-groups": element(),
     "#extension-field-catalog tbody": element(),
@@ -123,11 +124,12 @@ function page(module, saved) {
   const context = { window, console: { info() {}, warn() {}, error() {} }, require(names, callback) { callback($j); } };
   const definition = module === "transfer" ? "student-edittransfer1" :
     module === "emergency" ? "student-emergency" :
+      module === "teacher-504" ? "teacher-student-504" :
       module === "teacher-demo" ? "teacher-student-demo" : "student-demographics";
   for (const file of [`${definition}-definition.js`, "registrations.js", "student-settings.js"]) {
     vm.runInNewContext(fs.readFileSync(path.join(scripts, file), "utf8"), context, { filename: file });
   }
-  return { nodes, requests, formInput, $j, getConfig: () => transfer.getConfig() };
+  return { nodes, requests, formInput, $j, getConfig: () => transfer.getConfig(), getTransfer: () => transfer };
 }
 
 function finishLoading(instance, installed) {
@@ -147,7 +149,8 @@ for (const [module, pageName] of [
   ["demographics", "student-demographics"],
   ["transfer", "student-edittransfer1"],
   ["emergency", "student-emergency"],
-  ["teacher-demo", "teacher-student-demo"]
+  ["teacher-demo", "teacher-student-demo"],
+  ["teacher-504", "teacher-student-504"]
 ]) {
   for (const installed of [false, true]) {
     const instance = page(module);
@@ -155,8 +158,16 @@ for (const [module, pageName] of [
     const count = installed ? registration.fields.filter(field => field.rows[pageName]).length : 0;
     assert.strictEqual(instance.nodes["#extension-field-catalog tbody"].children.length, count,
       `${pageName}: catalog must reflect the installed registration`);
-    const expectedDefaults = installed ? (module === "demographics" ? 9 : module === "teacher-demo" ? 6 : 0) : 0;
+    const expectedDefaults = installed ? (module === "demographics" ? 9 : module === "teacher-demo" ? 6 :
+      module === "teacher-504" ? 22 : 0) : 0;
     assert.strictEqual(instance.getConfig().additionalFields.length, expectedDefaults);
+    if (module === "teacher-504") {
+      assert.strictEqual(instance.getTransfer().type, "teacher-student-504");
+      assert(!instance.$j("#student-config-form").trigger("submit").prevented,
+        "504 settings must allow submission after initialization");
+      const snapshot = JSON.parse(instance.nodes["#iisd-teacher-504-registration-value"].value);
+      assert.strictEqual(snapshot.manifests.length, installed ? 1 : 0);
+    }
     if (module === "teacher-demo") {
       const expectedGroups = groups.groups.filter(group => installed || group.groupId !== "group-ethnic-codes");
       assert.deepStrictEqual(Array.from(instance.getConfig().columnGroups, group => [group.groupId, group.label]),
@@ -173,6 +184,17 @@ for (const [module, pageName] of [
 
 const teacher = page("teacher-demo");
 finishLoading(teacher, true);
+const teacher504 = page("teacher-504");
+finishLoading(teacher504, true);
+const saved504 = JSON.parse(JSON.stringify(teacher504.getConfig()));
+saved504.order.reverse();
+const reordered504 = page("teacher-504", JSON.stringify(saved504));
+finishLoading(reordered504, true);
+assert.deepStrictEqual(Array.from(reordered504.getConfig().order), saved504.order,
+  "504 saved ordering must survive settings initialization");
+assert(!reordered504.$j("#student-config-form").trigger("submit").prevented);
+assert.deepStrictEqual(JSON.parse(reordered504.nodes["#iisd-config"].value).order, saved504.order,
+  "504 submit must persist the saved field order");
 function assertTeacherReadOnly(config) {
   const keys = config.order.filter(key => !key.startsWith("group:"))
     .concat(config.columnGroups.flatMap(group => group.members));

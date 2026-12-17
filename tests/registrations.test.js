@@ -102,7 +102,7 @@ const manifests = index.files.map(filename => {
 const teacherCatalog = { fields: [], studentFields: [], extensionFields: [] };
 const teacherErrors = context.window.IISDRegistrations.merge(manifests, "teacher-student-demo", teacherCatalog, []);
 assert.deepStrictEqual(Array.from(teacherErrors), [], "Teacher registrations must load without conflicts");
-const studentProviderFields = registrations.IISD_Student_Extensions.fields;
+const studentProviderFields = registrations.IISD_Student_Extensions.fields.filter(field => field.rows["teacher-student-demo"]);
 assert.strictEqual(teacherCatalog.studentFields.length + teacherCatalog.extensionFields.length,
   studentProviderFields.length, "Every student provider field must be available to the teacher catalog");
 assert.strictEqual(teacherCatalog.extensionFields.length,

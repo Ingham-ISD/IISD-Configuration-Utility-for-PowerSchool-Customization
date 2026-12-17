@@ -1268,7 +1268,7 @@ require(["jquery"], function ($j) {
         errors.length ? "Registration: " + errors.join(" ") : "", "warning");
     });
   }
-  $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.165")
+  $j.getJSON("/admin/iisd_configuration/" + definition.defaultColumnGroupsFile + "?v=26.12.169")
     .done(function (defaultsConfig) {
       // Validate the fetched defaults independently; a malformed optional file should not
       // invalidate the administrator's saved field order or mappings.

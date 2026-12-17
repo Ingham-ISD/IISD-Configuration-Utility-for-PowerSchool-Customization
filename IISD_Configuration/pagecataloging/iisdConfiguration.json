@@ -71,6 +71,14 @@
           "pageURL": "/admin/iisd_configuration/teacherportal/settings_student_demo.html",
           "districtLevelContext": 0,
           "version": "26.12.163"
+        },
+        {
+          "htmlID": "iisd-config-settings-teacher-student-504",
+          "title": "iisd_configuration.pagecataloging.teacher_student_504",
+          "sortOrder": 21,
+          "pageURL": "/admin/iisd_configuration/teacherportal/settings_student_504.html",
+          "districtLevelContext": 0,
+          "version": "26.12.169"
         }
       ]
     }

@@ -150,6 +150,16 @@ const invalidTeacherManifests = JSON.parse(JSON.stringify(teacherManifests));
 invalidTeacherManifests[0].data.version = 2;
 assert(loadTeacherSnapshot(JSON.stringify({ version: 1, manifests: invalidTeacherManifests })).errors.length,
   "Teacher snapshots must use the same manifest validation as admin loads");
+context.document = { getElementById(id) {
+  assert.strictEqual(id, "iisd-teacher-student-504-registration-snapshot");
+  return { value: JSON.stringify({ version: 1, manifests: teacherManifests }) };
+} };
+const teacher504Target = definition();
+loader.load(noTeacherAjax, "teacher-student-504", teacher504Target, [], errors => {
+  assert.strictEqual(errors.length, 0, "504 registration snapshot should load without admin access");
+}, true);
+assert.strictEqual(teacher504Target.studentFields.length, 22,
+  "504 snapshot must populate all 22 registered fields");
 delete context.document;
 
 for (const page of ["staff-edit", "student-demographics", "student-edittransfer1", "student-emergency"]) {

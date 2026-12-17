@@ -104,6 +104,13 @@ try {
                 Assert-True ($null -ne $zip.GetEntry($entryName)) "$project archive missing $entryName"
             }
             if ($project -eq "IISD_Configuration") {
+                $entry = $zip.GetEntry("web_root/admin/iisd_configuration/teacherportal/settings_student_504.html")
+                $reader = [System.IO.StreamReader]::new($entry.Open())
+                try { $settings504 = $reader.ReadToEnd() }
+                finally { $reader.Dispose() }
+                Assert-True ([regex]::Matches($settings504, [regex]::Escape("?v=$expectedVersion")).Count -eq 4) "504 settings has stale script versions"
+                $fragment504 = Get-Content -LiteralPath (Join-Path $temporaryRoot "IISD_Student_Extensions\web_root\teachers\studentpages\504.iisd_configuration.content.footer.txt") -Raw
+                Assert-True ([regex]::Matches($fragment504, [regex]::Escape("?v=$expectedVersion")).Count -eq 4) "504 fragment has stale shared script versions"
                 foreach ($page in @("edit", "new")) {
                     $entry = $zip.GetEntry("web_root/admin/faculty/$page.iisd_configuration.content.footer.txt")
                     $reader = [System.IO.StreamReader]::new($entry.Open())

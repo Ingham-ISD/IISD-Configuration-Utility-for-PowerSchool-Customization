@@ -58,7 +58,7 @@ assert(fs.existsSync(path.join(root, "IISD_Configuration", "web_root", "admin", 
   "The registrations page must remain outside adminportal");
 const teacherPortalPages = catalog.pages[1].children.filter(page =>
   typeof page.pageURL === "string" && /^\/admin\/iisd_configuration\/teacherportal\/[^/]+\.html$/.test(page.pageURL));
-assert.strictEqual(teacherPortalPages.length, 1, "The teacher portal settings page must be cataloged");
+assert.strictEqual(teacherPortalPages.length, 2, "Both teacher portal settings pages must be cataloged");
 for (const page of teacherPortalPages) {
   assert(fs.existsSync(path.join(root, "IISD_Configuration", "web_root", page.pageURL.slice(1))),
     `Missing teacher portal page: ${page.pageURL}`);
@@ -148,6 +148,21 @@ for (const match of teacherPortalFragment.matchAll(/~\[text:(iisd_student_extens
     `Teacher portal fragment: missing student extension label ${match[1]}`);
   assert(match[1].startsWith("iisd_student_extensions.html.teachers_studentpages.demo."),
     `Teacher portal fragment: nonconforming MessageKey ${match[1]}`);
+}
+
+const teacher504Fragment = read("IISD_Student_Extensions",
+  "web_root/teachers/studentpages/504.iisd_configuration.content.footer.txt");
+assert(teacher504Fragment.includes("~[pref:iisd_teacher_student_504_config]") &&
+  read("IISD_Configuration", "web_root/admin/iisd_configuration/teacherportal/settings_student_504.html")
+    .includes('name="[pref]iisd_teacher_student_504_config"'),
+  "504 teacher settings must publish the preference consumed by the teacher portal");
+assert(/<tr\b[^>]*>/i.test(teacher504Fragment),
+  "504 teacher fragment must retain its field template rows");
+for (const match of teacher504Fragment.matchAll(/~\[text:(iisd_student_extensions\.[^\]]+)\]/g)) {
+  assert(keysByPackage.IISD_Student_Extensions.has(match[1]),
+    `504 teacher fragment: missing student extension label ${match[1]}`);
+  assert(match[1].startsWith("iisd_student_extensions.html.teachers_studentpages.504."),
+    `504 teacher fragment: nonconforming MessageKey ${match[1]}`);
 }
 
 assert(fs.existsSync(path.join(root, "IISD_Staff_Extensions/user_schema_root/U_IISD_Teachers.xml")));
