@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+ <title>Your Page Title Goes Here</title>
+<!-- required scripts -->
+ ~[wc:commonscripts] 
+<!-- Required style sheets: screen.css, and print.css -->
+ <link href="/images/css/screen.css" rel="stylesheet" media="screen">
+ <link href="/images/css/print.css" rel="stylesheet" media="print">
+</head> 
+<body> 
+~[wc:teachers_header_css] 
+~[wc:teachers_navigation_css] 
+<!-- sets active navigation tab --> 
+~[SetPostValue:tabname=home] 
+~[wc:teachers_nav_css] 
+ <h1>Your Page Title Goes Here</h1> 
+ <form name="navigation"> 
+<!-- start of content area --> 
+ <div class="box-round"> 
+ <h2>Section Title Text Goes Here</h2> 
+ <p> 
+ Your paragraph text goes here. 
+ </p> 
+ </div> 
+<!-- end of content area --> 
+~[wc:teachers_footer_css]
+</body> 
+</html>

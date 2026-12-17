@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+ <title>Your Page Title Goes Here</title>
+<!-- required scripts -->
+ ~[wc:commonscripts] 
+<!-- Required style sheets: screen.css, and print.css -->
+ <link href="/images/css/screen.css" rel="stylesheet" media="screen">
+ <link href="/images/css/print.css" rel="stylesheet" media="print">
+</head> 
+<body> 
+ ~[wc:admin_header_frame_css]
+ <!-- breadcrumb start -->
+ <a href="/admin/home.html" target="_top">Start Page</a> &gt; <a href="/admin/faculty/home.html?selectteacher=nosearch" target="_top">Staff Selection</a> &gt; Your Page Title Goes Here
+ <!-- breadcrumb end -->
+~[wc:admin_navigation_frame_css]
+~[wc:changes_saved_or_deleted_header]
+<!-- start of main menu and content -->
+<h1>Your Page Title Goes Here</h1>
+<form action="/~[self.page]?frn=~(teacherfrn)~[if.gpv.recordSaved=]&recordSaved=1[/if]" method="POST">
+<!-- start of content area -->
+ <div class="box-round">
+ <h2>Section Title Text Goes Here</h2>
+ <p>
+ Your paragraph text goes here.
+ </p>
+ <div class="button-row"><input type="hidden" name="ac" value="prim">~[submitbutton]</div>
+ </div>
+</form>
+<!-- end of content area -->
+ ~[wc:admin_footer_frame_css]
+</body> 
+</html>
