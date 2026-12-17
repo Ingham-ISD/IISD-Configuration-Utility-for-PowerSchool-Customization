@@ -77,7 +77,11 @@ require(["jquery"], function ($j) {
         visibleRows.forEach(function ($row, rowIndex) {
           var $cells = $row.children("td, th");
           var isHeader = headers.some(function ($header) { return $header[0] === $row[0]; });
-          if (!isHeader) $cells.first().css("padding-left", "2em");
+          if (isHeader) {
+            $cells.first().css("padding-left", "");
+          } else {
+            $cells.first().css("padding-left", "2em");
+          }
           $cells.each(function (cellIndex) {
             $j(this).css({
               "border-top": (rowIndex === 0 ? "2px" : "1px") + " solid #ccc",
@@ -234,6 +238,13 @@ require(["jquery"], function ($j) {
           emergencyDefinition ? $j("#emergencyPageTREmergContact1") : $j("#generalDemoPageTRLastFirst");
         var $studentTable = $anchorRow.closest("table");
         var $studentTableBody = $anchorRow.closest("tbody");
+        $studentTableBody.children("tr").children("td, th").css({
+          "padding-left": "",
+          "border-top": "",
+          "border-bottom": "",
+          "border-left": "",
+          "border-right": ""
+        });
         var teacherAnchor = teacherRows ? document.createComment("IISD teacher field order") : null;
         if (teacherAnchor) $anchorRow.before(teacherAnchor);
         function getTransferDistrictHeaders() {
