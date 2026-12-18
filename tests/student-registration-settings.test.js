@@ -163,6 +163,8 @@ for (const [module, pageName] of [
     assert.strictEqual(instance.getConfig().additionalFields.length, expectedDefaults);
     if (module === "teacher-504") {
       assert.strictEqual(instance.getTransfer().type, "teacher-student-504");
+      assert.deepStrictEqual(Array.from(instance.getConfig().readOnlyFields), Array.from(instance.getConfig().order),
+        "504 default mappings must all be read-only");
       assert(!instance.$j("#student-config-form").trigger("submit").prevented,
         "504 settings must allow submission after initialization");
       const snapshot = JSON.parse(instance.nodes["#iisd-teacher-504-registration-value"].value);
@@ -179,6 +181,10 @@ for (const [module, pageName] of [
     }
     instance.$j("#reset-config").trigger("click");
     assert.strictEqual(instance.getConfig().additionalFields.length, expectedDefaults, `${pageName}: reset defaults`);
+    if (module === "teacher-504") {
+      assert.deepStrictEqual(Array.from(instance.getConfig().readOnlyFields), Array.from(instance.getConfig().order),
+        "Reset must restore read-only 504 defaults");
+    }
   }
 }
 
@@ -188,13 +194,33 @@ const teacher504 = page("teacher-504");
 finishLoading(teacher504, true);
 const saved504 = JSON.parse(JSON.stringify(teacher504.getConfig()));
 saved504.order.reverse();
+const writable504Key = saved504.order[0];
+saved504.readOnlyFields = saved504.readOnlyFields.filter(key => key !== writable504Key);
 const reordered504 = page("teacher-504", JSON.stringify(saved504));
 finishLoading(reordered504, true);
 assert.deepStrictEqual(Array.from(reordered504.getConfig().order), saved504.order,
   "504 saved ordering must survive settings initialization");
+assert(!reordered504.getConfig().readOnlyFields.includes(writable504Key),
+  "504 saved writable access must not be overwritten by new defaults");
 assert(!reordered504.$j("#student-config-form").trigger("submit").prevented);
 assert.deepStrictEqual(JSON.parse(reordered504.nodes["#iisd-config"].value).order, saved504.order,
   "504 submit must persist the saved field order");
+const removed504 = JSON.parse(JSON.stringify(teacher504.getConfig()));
+const removedMapping504 = removed504.additionalFields.shift();
+const removedKey504 = "mapping:" + removedMapping504.orderId;
+removed504.order = removed504.order.filter(key => key !== removedKey504);
+removed504.readOnlyFields = removed504.readOnlyFields.filter(key => key !== removedKey504);
+const readd504 = page("teacher-504", JSON.stringify(removed504));
+finishLoading(readd504, true);
+const catalog504 = registration.fields.filter(field => field.rows["teacher-student-504"]);
+const removedIndex504 = catalog504.findIndex(field => field.field === removedMapping504.field);
+assert(removedIndex504 >= 0, "Removed 504 field must remain available in the catalog");
+const add504 = readd504.nodes["#extension-field-catalog tbody"].children[removedIndex504][0].children[4][0].children[0][0];
+assert(!add504.disabled, "Removed 504 field must be addable");
+add504.handlers.click.call(add504);
+const added504 = readd504.getConfig().additionalFields.find(field => field.field === removedMapping504.field);
+assert(added504 && readd504.getConfig().readOnlyFields.includes("mapping:" + added504.orderId),
+  "Newly added 504 fields must be read-only");
 function assertTeacherReadOnly(config) {
   const keys = config.order.filter(key => !key.startsWith("group:"))
     .concat(config.columnGroups.flatMap(group => group.members));

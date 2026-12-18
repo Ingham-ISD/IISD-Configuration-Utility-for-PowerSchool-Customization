@@ -26,7 +26,7 @@ window.IISDTeacherStudent504Definition = (function () {
         order: mappings.map(function (mapping) { return "mapping:" + mapping.orderId; }),
         columnGroups: [],
         disabledDefaultGroups: [],
-        readOnlyFields: [],
+        readOnlyFields: mappings.map(function (mapping) { return "mapping:" + mapping.orderId; }),
         hiddenFields: [],
         additionalFields: mappings,
         autocompleteSettings: {}
