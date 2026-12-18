@@ -28,7 +28,7 @@ Hidden and client-side read-only fields are presentation controls, not security 
 - [New plugin developer guide](docs/new-plugin-developer-guide.md) and [existing plugin conversion guide](docs/existing-plugin-conversion-guide.md).
 - [Faculty autocomplete documentation](docs/autocomplete-fields/README.md).
 - [Screenshot guide](docs/screenshots/README.md) — suggested captures and how to add them.
-- [Recreate IISD Configuration prompt](.github/skills/recreate_IISD_Configuration.md).
+- [Repository skills](docs/skills.md) — available page-creation skills and their intended use.
 
 ## License
 
