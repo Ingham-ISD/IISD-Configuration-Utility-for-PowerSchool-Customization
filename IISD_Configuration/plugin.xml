@@ -5,7 +5,7 @@
 	xsi:schemaLocation="http://plugin.powerschool.pearson.com plugin.xsd"
 	name="IISD Configuration"
 	description="Configurable form field ordering (native and extension)."
-	version="26.12.169"
+	version="26.12.170"
 >
 	<autoinstall required="true">
 		<autoredeploy />

@@ -1,24 +1,40 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>504</title>
-  ~[wc:commonscripts]
-  <link href="/images/css/screen.css" rel="stylesheet" media="screen">
-  <link href="/images/css/print.css" rel="stylesheet" media="print">
+    <title>~[text:iisd_student_extensions.html.teachers_studentpages.504.pagetitle]</title>
+    <!-- required scripts -->
+    ~[wc:commonscripts]
+    <!-- Required style sheets: screen.css, and print.css -->
+    <link href="/images/css/screen.css" rel="stylesheet" media="screen">
+    <link href="/images/css/print.css" rel="stylesheet" media="print">
+    <script type="text/javascript">
+        <!--Begin
+        function formHandler(form) {
+            var URL = document.navigation.page.options[document.navigation.page.selectedIndex].value;
+            window.location.href = URL;
+        }
+        // End -->
+    </script>
 </head>
+
 <body>
-  ~[wc:teachers_header_fr_css]
-  <form name="navigation">
-    ~[wc:teachers_title_student_begin_css]
-    504
-    ~[wc:teachers_title_student_end_css]
-  </form>
-  <div class="box-round">
-    <form method="POST" action="504.html">
-      <table border="0" cellspacing="0" cellpadding="4" class="linkDescList" id="iisd-configuration-table">
-      </table>
+    ~[wc:teachers_header_fr_css]
+
+    <form name="navigation">
+        ~[wc:teachers_title_student_begin_css]
+        ~[text:iisd_student_extensions.html.teachers_studentpages.504.pagetitle]
+        ~[wc:teachers_title_student_end_css]
     </form>
-  </div>
-  ~[wc:teachers_footer_fr_css]
+
+    <div class="box-round">
+      <table border="0" cellspacing="0" cellpadding="4" class="linkDescList" id="iisd-configuration-table">
+            <colgroup>
+                <col width="30%">
+                <col>
+            </colgroup>
+        </table>
+    </div>
+    <!-- end of content area -->
+    ~[wc:teachers_footer_fr_css]
 </body>
 </html>

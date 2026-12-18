@@ -1,10 +1,10 @@
 <textarea id="iisd-student-edit-config" hidden>~[pref:iisd_student_demographics_config]</textarea>
 <textarea id="iisd-registration-preference" hidden>~[pref:iisd_registration_index]</textarea>
 ~[wc:iisd_configuration_styles]
-<script src="/admin/iisd_configuration/scripts/student-demographics-definition.js?v=26.12.169"></script>
-<script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.169"></script>
-<script src="/admin/iisd_configuration/scripts/group-layout.js?v=26.12.169"></script>
-<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.169"></script>
+<script src="/admin/iisd_configuration/scripts/student-demographics-definition.js?v=26.12.170"></script>
+<script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.170"></script>
+<script src="/admin/iisd_configuration/scripts/group-layout.js?v=26.12.170"></script>
+<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.170"></script>
 
 <script>
   $j(document).ready(function () {
