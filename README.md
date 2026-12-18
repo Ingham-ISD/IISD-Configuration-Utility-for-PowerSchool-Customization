@@ -4,6 +4,8 @@ PowerSchool SIS plugins for configuring field order, groups, and access on staff
 
 ## Getting started
 
+For step-by-step installation and initial setup, see the [installation guide](docs/installation-guide.md).
+
 Install the main `IISD_Configuration` plugin with the relevant staff or student extension plugin. In **IISD Config Settings > Plugin Registrations**, add and save the extension's registration file; then add its fields to the appropriate settings page. Registration does not install or enable a plugin. See the [configuration and integration reference](docs/configuration-reference.md) for registration, packaging, and deployment.
 
 **Before upgrading:** Back up the deployed registration index and configuration. Existing current enrollment settings and exports require [migration](docs/student_edittransfer1/architecture.md#upgrading-an-existing-configuration). Verify schema ownership, data, labels, and saved settings in a non-production SIS before upgrading or uninstalling a plugin.
