@@ -1,0 +1,184 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Generic page runtime tests</title>
+<pre id="result">Loading...</pre>
+<div id="fixture"></div>
+<script src="../web_root/admin/iisd_generic_poc/scripts/generic-pages.js"></script>
+<script src="../web_root/admin/iisd_generic_poc/scripts/group-layout.js"></script>
+<script>
+(function () {
+  "use strict";
+  var result = document.getElementById("result");
+  var jquery = new URLSearchParams(window.location.search).get("jquery");
+  if (!jquery || jquery.charAt(0) !== "/" || new URL(jquery, window.location.href).origin !== window.location.origin) {
+    result.textContent = "Supply a same-origin jQuery path using ?jquery=/path/to/jquery.js";
+    return;
+  }
+  var script = document.createElement("script");
+  script.src = jquery;
+  script.onerror = function () { result.textContent = "Could not load jQuery."; };
+  script.onload = function () {
+    try {
+      var $j = window.jQuery;
+      var api = window.IISDGenericPages;
+      var fixture = document.getElementById("fixture");
+      function assert(condition, message) { if (!condition) throw new Error(message); }
+      fixture.innerHTML = '<form><table><tbody>' +
+        '<tr id="anchor"><td><input name="name" value="Example"></td></tr>' +
+        '<tr id="selectRow"><td><select name="choice"><option value="a">A</option><option value="b">B</option></select></td></tr>' +
+        '<tr id="legalRow"><td><input id="legalControl" name="legal" value="Legal"></td></tr>' +
+        '<tr id="radioRow"><td><input type="radio" name="radio" value="a" checked>' +
+        '<input type="radio" name="radio" value="b"></td></tr></tbody></table></form>' +
+        '<table class="iisd-extension-templates" style="display:none"><tbody>' +
+        '<tr id="extensionRow"><td><input name="extension" value="Extension"></td></tr>' +
+        '<tr id="duplicateRow"><td><input name="name" value="Duplicate"></td></tr>' +
+        '<tr id="unresolvedRow"><td><input name="[Students.Extension]field"></td></tr></tbody></table>';
+      var page = { anchorRowId: "anchor" };
+      var fields = [
+        { id: "anchor", rowIds: ["anchor"], source: "native" },
+        { id: "select", rowIds: ["selectRow"], source: "native" },
+        { id: "legal", controlId: "legalControl", source: "native" },
+        { id: "radio", rowIds: ["radioRow"], source: "native" },
+        { id: "extension", rowIds: ["extensionRow"], source: "registered", kind: "extension" },
+        { id: "duplicate", rowIds: ["duplicateRow"], source: "registered", kind: "extension" },
+        { id: "unresolved", rowIds: ["unresolvedRow"], source: "registered", kind: "extension" }
+      ];
+      api.apply($j, page, fields, { fields: [
+        { id: "select", mode: "readOnly", rowClass: "test-class" },
+        { id: "extension", mode: "readWrite", rowClass: "" },
+        { id: "legal", mode: "readOnly", rowClass: "" },
+        { id: "anchor", mode: "hidden", rowClass: "" }
+      ] });
+      var rows = Array.prototype.map.call(fixture.querySelectorAll("form tbody tr"), function (row) { return row.id; });
+      assert(rows.join(",") === "selectRow,extensionRow,legalRow,anchor,radioRow", "Incorrect row order.");
+      assert(fixture.querySelector("#selectRow").classList.contains("test-class"), "Row class not applied.");
+      assert(fixture.querySelector("#legalControl").readOnly, "Control ID did not resolve to a read-only row.");
+      assert(window.getComputedStyle(fixture.querySelector("#anchor")).display === "none", "Row not hidden.");
+      var select = fixture.querySelector("select");
+      $j(select).val("b").trigger("change");
+      assert(select.value === "a", "Read-only select did not restore its value.");
+      var data = new FormData(fixture.querySelector("form"));
+      assert(data.get("name") === "Example" && data.get("choice") === "a" &&
+        data.get("extension") === "Extension", "Form values were not preserved.");
+      var body = fixture.querySelector("form tbody");
+      var before = body.innerHTML;
+      function rejects(items, expected) {
+        var message = "";
+        try { api.apply($j, page, fields, { fields: items }); } catch (error) { message = error.message; }
+        assert(message.indexOf(expected) !== -1 && body.innerHTML === before, "Expected atomic rejection: " + expected);
+      }
+      rejects([{ id: "unknown", mode: "hidden", rowClass: "" }], "unavailable");
+      rejects([{ id: "unresolved", mode: "readWrite", rowClass: "" }], "did not resolve");
+      fixture.querySelector("#anchor td").insertAdjacentHTML("beforeend", '<input name="NAME" value="Another">');
+      before = body.innerHTML;
+      rejects([{ id: "duplicate", mode: "readWrite", rowClass: "" }], "ambiguous");
+      fixture.querySelector('[name="NAME"]').remove();
+      api.apply($j, page, fields, { fields: [{ id: "duplicate", mode: "readOnly", rowClass: "" }] });
+      assert(fixture.querySelector('form [name="name"]').readOnly &&
+        fixture.querySelectorAll('form [name="name"]').length === 1,
+        "Existing form control was not reused for a registered field.");
+      api.apply($j, page, fields, { fields: [{ id: "radio", mode: "readOnly", rowClass: "" }] });
+      var radios = fixture.querySelectorAll('input[name="radio"]');
+      radios[1].checked = true;
+      $j(radios[1]).trigger("change");
+      assert(radios[0].checked && !radios[1].checked, "Read-only radio group did not restore its value.");
+      fixture.querySelector("#anchor td").insertAdjacentHTML("beforeend",
+        '<input type="radio" name="radio" value="outside">');
+      before = body.innerHTML;
+      rejects([{ id: "radio", mode: "readOnly", rowClass: "" }], "unlocked control");
+      fixture.innerHTML = '<form><table><tbody><tr id="firstRow"><td><input id="anchorControl"></td></tr>' +
+        '<tr id="secondRow"><td><input id="secondControl"></td></tr></tbody></table></form>';
+      api.apply($j, { anchorControlId: "anchorControl" },
+        [{ id: "second", controlId: "secondControl", source: "native" }],
+        { fields: [{ id: "second", mode: "readWrite", rowClass: "" }] });
+      assert(fixture.querySelector("form tbody tr").id === "secondRow", "Control anchor did not position the row.");
+      fixture.innerHTML = '<form><table><tbody><tr id="groupAnchor"><td><input name="anchor"></td></tr>' +
+        '<tr id="groupHeader" class="headerRow"><th>Identity</th></tr>' +
+        '<tr id="groupA"><td>First</td><td><input name="a" value="one"></td></tr>' +
+        '<tr id="groupB"><td>Last</td><td><input name="b" value="two"></td></tr></tbody></table></form>';
+      var groupFields = [{ id: "a", rowIds: ["groupA"], source: "native" },
+        { id: "b", rowIds: ["groupB"], source: "native" }];
+      var groupConfig = { groups: [{ id: "identity", label: "Identity", headerMode: "existing", layout: "vertical" }],
+        fields: [{ id: "b", mode: "hidden", rowClass: "", groupId: "identity" },
+          { id: "a", mode: "readOnly", rowClass: "", groupId: "identity" }] };
+      api.apply($j, { anchorRowId: "groupAnchor" }, groupFields, groupConfig);
+      rows = Array.prototype.map.call(fixture.querySelectorAll("form tbody tr"), function (row) { return row.id; });
+      assert(rows.join(",") === "groupHeader,groupB,groupA,groupAnchor", "Vertical group order is incorrect.");
+      assert(fixture.querySelector('[name="a"]').readOnly &&
+        window.getComputedStyle(fixture.querySelector("#groupB")).display === "none", "Group access was not applied.");
+      groupConfig.groups[0].layout = "horizontal";
+      api.apply($j, { anchorRowId: "groupAnchor" }, groupFields, groupConfig);
+      var horizontal = fixture.querySelector(".iisd-horizontal-group");
+      data = new FormData(fixture.querySelector("form"));
+      assert(horizontal && data.get("a") === "one" && data.get("b") === "two", "Horizontal group lost controls.");
+      assert(window.getComputedStyle(fixture.querySelector("#groupHeader")).display === "none",
+        "Original horizontal group header was not hidden.");
+      fixture.innerHTML = '<form><table><tbody><tr id="providerAnchor"><td><input name="anchor"></td></tr>' +
+        '<tr id="ordinary"><td><input name="ordinary"></td></tr></tbody></table></form>' +
+        '<table class="iisd-extension-templates" style="display:none"><tbody><tr id="providerRow">' +
+        '<td>Provider</td><td><div id="memberA"><input name="fieldA" value="one"></div>' +
+        '<div id="memberB"><input name="fieldB" value="two"></div>' +
+        '<div id="memberC"><input name="fieldC" value="three"></div></td></tr></tbody></table>';
+      var provider = { id: "group-provider", label: "Provider", containerId: "providerRow", members: [
+        { id: "pa", rowId: "memberA" }, { id: "pb", rowId: "memberB" }, { id: "pc", rowId: "memberC" }
+      ] };
+      var providerFields = provider.members.map(function (member) {
+        return { id: member.id, label: member.id, source: "registered", providerGroup: provider };
+      });
+      providerFields.push({ id: "ordinary", rowIds: ["ordinary"], source: "native" });
+      var providerConfig = { fields: [
+        { id: "pb", mode: "readOnly", rowClass: "provider-class" },
+        { id: "ordinary", mode: "readWrite", rowClass: "" },
+        { id: "pa", mode: "hidden", rowClass: "" }
+      ] };
+      var providerBody = fixture.querySelector("form tbody");
+      var providerTemplate = fixture.querySelector(".iisd-extension-templates");
+      var bodyBefore = providerBody.innerHTML;
+      var templateBefore = providerTemplate.innerHTML;
+      fixture.querySelector("#memberC input").name = "[unresolved]";
+      var invalidTemplate = providerTemplate.innerHTML;
+      var providerError = "";
+      try { api.apply($j, { anchorRowId: "providerAnchor" }, providerFields, providerConfig); }
+      catch (error) { providerError = error.message; }
+      assert(providerError.indexOf("binding") !== -1 && providerBody.innerHTML === bodyBefore &&
+        providerTemplate.innerHTML === invalidTemplate, "Invalid provider binding did not fail atomically.");
+      fixture.querySelector("#memberC input").name = "fieldC";
+      assert(providerTemplate.innerHTML === templateBefore, "Fixture restoration failed.");
+      fixture.querySelector("#memberC input").name = "FIELDA";
+      invalidTemplate = providerTemplate.innerHTML;
+      providerError = "";
+      try { api.apply($j, { anchorRowId: "providerAnchor" }, providerFields, providerConfig); }
+      catch (error) { providerError = error.message; }
+      assert(providerError.indexOf("Duplicate") !== -1 && providerBody.innerHTML === bodyBefore &&
+        providerTemplate.innerHTML === invalidTemplate, "Duplicate provider binding did not fail atomically.");
+      fixture.querySelector("#memberC input").name = "fieldC";
+      providerConfig.fields[0].groupId = "other";
+      providerError = "";
+      try { api.apply($j, { anchorRowId: "providerAnchor" }, providerFields, providerConfig); }
+      catch (error) { providerError = error.message; }
+      assert(providerError.indexOf("cannot join") !== -1 && providerBody.innerHTML === bodyBefore &&
+        providerTemplate.innerHTML === templateBefore, "Nested provider group did not fail atomically.");
+      delete providerConfig.fields[0].groupId;
+      api.apply($j, { anchorRowId: "providerAnchor" }, providerFields, providerConfig);
+      rows = Array.prototype.map.call(providerBody.querySelectorAll("tr"), function (row) { return row.id; });
+      assert(rows.join(",") === "providerRow,ordinary,providerAnchor", "Provider row position is incorrect.");
+      var members = Array.prototype.map.call(fixture.querySelectorAll("#providerRow td:nth-child(2) > div"),
+        function (member) { return member.id; });
+      assert(members.join(",") === "memberC,memberB,memberA", "Provider member order is incorrect.");
+      assert(fixture.querySelector("#memberB input").readOnly &&
+        window.getComputedStyle(fixture.querySelector("#memberA")).display === "none" &&
+        window.getComputedStyle(fixture.querySelector("#memberC")).display === "none" &&
+        fixture.querySelector("#providerRow").classList.contains("provider-class"),
+        "Provider group access or row class is incorrect.");
+      data = new FormData(fixture.querySelector("form"));
+      assert(data.get("fieldA") === "one" && data.get("fieldB") === "two" && data.get("fieldC") === "three",
+        "Provider group did not preserve all form values.");
+      result.textContent = "PASS: order, access, groups, form values, control anchors, and atomic failure cases";
+    } catch (error) {
+      result.textContent = "FAIL: " + error.message;
+      console.error(error);
+    }
+  };
+  document.head.appendChild(script);
+}());
+</script>

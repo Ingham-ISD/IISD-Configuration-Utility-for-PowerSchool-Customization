@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Generic Page Configuration - Proof of Concept</title>
+  ~[wc:commonscripts]
+  <link href="/images/css/screen.css" rel="stylesheet" media="screen">
+</head>
+<body>
+  ~[wc:admin_header_css]
+  <a href="/admin/home.html" target="_top">Start Page</a> &gt; Generic Page Configuration
+  ~[wc:admin_navigation_css]
+  <div class="box-round">
+    ~[if#MISCACCESS.security.pagemod=/admin/district/misc-district.html]
+    <h1>Generic Page Configuration - Proof of Concept</h1>
+    <p><a href="/admin/iisd_generic_poc/registrations.html">Manage plugin registrations</a></p>
+    <p>Only selected fields are changed. They are moved together at the page's configured anchor.
+      Existing provider fragments must supply registered controls. Test on a non-production system.</p>
+    <p>Read-only and hidden are presentation options, not security controls.</p>
+    <form action="/admin/changesrecorded.white.html" method="POST" id="iisd-generic-form">
+      <p><button type="button" id="iisd-generic-export" disabled>Export configuration</button>
+        <button type="button" id="iisd-generic-import" disabled>Import configuration</button>
+        <input type="file" id="iisd-generic-import-file" accept=".json,application/json" hidden></p>
+      <p>Export includes unsaved changes. Import replaces the current configuration after confirmation.</p>
+      <label for="iisd-generic-page">Page</label>
+      <select id="iisd-generic-page" disabled></select>
+      <p id="iisd-generic-status" role="status" aria-live="polite">Loading page catalog...</p>
+      <fieldset id="iisd-generic-group-editor" disabled>
+        <legend>Column groups</legend>
+        <p>Groups move their selected member rows together. Use the field order controls to order members.</p>
+        <label for="iisd-generic-new-group">New group label</label>
+        <input id="iisd-generic-new-group" type="text" maxlength="80">
+        <button type="button" id="iisd-generic-add-group">Add group</button>
+        <div id="iisd-generic-groups"></div>
+      </fieldset>
+      <table class="grid">
+        <thead><tr><th>Include</th><th>Field</th><th>Access</th><th>Group</th><th>Row class</th><th>Order</th></tr></thead>
+        <tbody id="iisd-generic-fields"></tbody>
+      </table>
+      <textarea id="iisd-generic-config" name="[pref]iisd_generic_page_config" hidden></textarea>
+      <input type="hidden" name="ac" value="prim">
+      <div class="button-row"><button type="submit" id="iisd-generic-save" disabled>Save</button></div>
+    </form>
+    [/if#MISCACCESS]
+  </div>
+  <textarea id="iisd-registration-preference" hidden>~[pref:iisd_registration_index]</textarea>
+  <script src="/admin/iisd_generic_poc/scripts/registrations.js?v=0.1.0"></script>
+  <script src="/admin/iisd_generic_poc/scripts/generic-pages.js?v=0.1.0"></script>
+  <script src="/admin/iisd_generic_poc/scripts/generic-settings.js?v=0.1.0"></script>
+  ~[wc:admin_footer_css]
+</body>
+</html>

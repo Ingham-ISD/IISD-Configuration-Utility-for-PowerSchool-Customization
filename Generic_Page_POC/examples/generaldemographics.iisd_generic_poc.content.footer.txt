@@ -1,0 +1,6 @@
+<textarea id="iisd-generic-runtime-config" hidden>~[pref:iisd_generic_page_config]</textarea>
+<textarea id="iisd-registration-preference" hidden>~[pref:iisd_registration_index]</textarea>
+<script src="/admin/iisd_generic_poc/scripts/registrations.js?v=0.1.0"></script>
+<script src="/admin/iisd_generic_poc/scripts/generic-pages.js?v=0.1.0"></script>
+<script src="/admin/iisd_generic_poc/scripts/group-layout.js?v=0.1.0"></script>
+<script src="/admin/iisd_generic_poc/scripts/generic-runtime.js?v=0.1.0"></script>

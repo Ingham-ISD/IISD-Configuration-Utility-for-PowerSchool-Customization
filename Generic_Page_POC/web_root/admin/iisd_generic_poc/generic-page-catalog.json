@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "id": "student-demographics",
+      "label": "Student Demographics (proof of concept)",
+      "path": "/admin/students/generaldemographics.html",
+      "anchorRowId": "generalDemoPageTRLastFirst",
+      "fields": [
+        { "id": "Name", "label": "Last, First name", "rowIds": ["generalDemoPageTRLastFirst"] },
+        { "id": "LegalName", "label": "Legal Name", "controlId": "legalLastName" },
+        { "id": "HomeAddress", "label": "Home Address", "rowIds": ["generalDemoPageTRStreetApt", "generalDemoPageTRCityStateZip", "generalDemoPageTRGeoCode"] },
+        { "id": "MailingAddress", "label": "Mailing Address - Copy From Home Address", "rowIds": ["generalDemoPageTRMailingStreetApt", "generalDemoPageTRMailingCityStateZip", "generalDemoPageTRMailingGeoCode"] },
+        { "id": "PhoneNumbers", "label": "Phone Numbers", "rowIds": ["generalDemoPageTRHomePhone", "generalDemoPageTRMobilePhone"] },
+        { "id": "Age", "label": "Age", "rowIds": ["generalDemoPageTRAge"] },
+        { "id": "AggMembership", "label": "Aggregate days of membership (YTD)", "rowIds": ["generalDemoPageTRAGGMemDays"] },
+        { "id": "Neighborhood", "label": "Area/Neighborhood", "rowIds": ["generalDemoPageTRArea"] },
+        { "id": "dob", "label": "DOB", "rowIds": ["generalDemoPageTRDOB"] },
+        { "id": "Ethnicity", "label": "Federal Ethnicity and Race", "rowIds": ["generalDemoPageTREthnicity", "generalDemoPageTRRace", "generalDemoPageTRSchedEthnicity"] },
+        { "id": "gender", "label": "Gender", "rowIds": ["generalDemoPageTRGender"] },
+        { "id": "GradeLevel", "label": "Grade Level", "rowIds": ["generalDemoPageTRGradeLevel"] },
+        { "id": "GradYear", "label": "Graduation Year", "rowIds": ["generalDemoPageTRGradYear"] },
+        { "id": "PreviousStudentId", "label": "Previous Student ID", "rowIds": ["generalDemoPageTRPreviousStudentId"] },
+        { "id": "ssn", "label": "Social Security number", "rowIds": ["generalDemoPageTRSSN"] },
+        { "id": "StudentNumber", "label": "Student Number", "rowIds": ["generalDemoPageTRStudentNumber"] },
+        { "id": "OldGuardianship", "label": "Legacy Guardianship", "rowIds": ["generalDemoPageTRFather", "generalDemoPageTRFatherDayPhone", "generalDemoPageTRFatherEmployer", "generalDemoPageTRFatherHomePhone", "generalDemoPageTRMother", "generalDemoPageTRMotherDayPhone", "generalDemoPageTRMotherEmployer", "generalDemoPageTRMotherHomePhone", "generalDemoPageTRGuardianship", "generalDemoPageTRGuardianEmail"] }
+      ]
+    },
+    {
+      "id": "student-edittransfer1",
+      "label": "Student Current Enrollment (proof of concept)",
+      "path": "/admin/students/edittransfer1.html",
+      "anchorControlId": "fieldEntryDate",
+      "fields": [
+        { "id": "EntryDate", "label": "Entry Date", "controlId": "fieldEntryDate" },
+        { "id": "EntryCode", "label": "Entry Code", "controlId": "selectEntryCode" },
+        { "id": "EntryComment", "label": "Entry Comment", "controlId": "fieldTransferComment" },
+        { "id": "ExitDate", "label": "Exit Date", "controlId": "fieldExitDate" },
+        { "id": "ExitCode", "label": "Exit Code", "controlId": "selectExitCode" },
+        { "id": "ExitComment", "label": "Exit Comment", "controlId": "fieldExitComment" },
+        { "id": "FTE", "label": "FTE", "controlId": "selectFTEId" },
+        { "id": "GradeLevel", "label": "Grade Level", "controlId": "selectGradeLevel" },
+        { "id": "Track", "label": "Track", "controlId": "selectTrack" },
+        { "id": "DistrictOfResidence", "label": "District of Residence", "controlId": "selectDistOfResidence" },
+        { "id": "ApprovalStatus", "label": "Approval Status", "controlId": "approvalStatus" },
+        { "id": "ApprovedBy", "label": "Approved By", "controlId": "approvedBy" },
+        { "id": "ApprovalDate", "label": "Approval Date", "controlId": "approvalDate" },
+        { "id": "ApprovalTime", "label": "Approval Time", "controlId": "approvalStartTime" }
+      ]
+    },
+    {
+      "id": "student-emergency",
+      "label": "Student Medical Contacts (proof of concept)",
+      "path": "/admin/students/emergency.html",
+      "anchorRowId": "emergencyPageTREmergContact1",
+      "fields": [
+        { "id": "EmergContact1", "label": "Emergency Contact 1", "rowIds": ["emergencyPageTREmergContact1"] },
+        { "id": "EmergContact2", "label": "Emergency Contact 2", "rowIds": ["emergencyPageTREmergContact2"] },
+        { "id": "EmergContact3", "label": "Emergency Contact 3", "rowIds": ["emergencyPageTREmergContact3"] },
+        { "id": "Doctor", "label": "Doctor", "rowIds": ["emergencyPageTRDoctor"] },
+        { "id": "Dentist", "label": "Dentist", "rowIds": ["emergencyPageTRDentist"] },
+        { "id": "MedicalConsiderations", "label": "Medical Considerations", "rowIds": ["emergencyPageTRMedicalConsiderations"] },
+        { "id": "Allergies", "label": "Allergies", "rowIds": ["emergencyPageTRAllergies"] },
+        { "id": "Immunizations", "label": "Immunizations", "rowIds": ["emergencyPageTRImmunizations"] },
+        { "id": "MedicalAlertText", "label": "Medical Alert Text", "rowIds": ["emergencyPageTRMedicalAlertText"] },
+        { "id": "MedicalAlertExpires", "label": "Medical Alert Expires", "rowIds": ["emergencyPageTRMedicalAlertExpires"] }
+      ]
+    }
+  ]
+}
