@@ -1,15 +1,15 @@
-# Field mappings and runtime guidance
+# Field mappings and runtime
 
-This document records project-wide considerations for PowerSchool field mappings. The implemented configuration shape, field sources, and runtime behavior are specific to each feature; see the [faculty demographics runtime contract](./faculty_demographics/field-mappings-and-runtime.md) and [student demographics architecture](./student_demographics/architecture.md). Do not assume faculty preferences, field selectors, or schema apply to student pages.
+The [page catalog](../IISD_Configuration/web_root/admin/iisd_configuration/generic-page-catalog.json) defines supported native rows, anchors, defaults, and page paths. Provider registrations contribute fields only where their `rows` map names a supported page. Providers must render matching controls in their installed fragments; a registration alone cannot install a plugin, create a field, or make it writable.
 
-## Mapping and persistence
+Native fields are always included in settings, but may be hidden. Registered fields can be added or removed. Multi-row native mappings are represented as separate configurable rows; groups control ordering and layout. Provider-defined horizontal groups move as a single row, with selected members ordered individually. Unselected members remain hidden but enabled.
 
-- Identify each field's source, relationship, validation, and supported read/write path before implementing it. A control appearing on a page does not prove that its value persists.
-- PowerSchool extension form references use `[coreTable.extensionName]fieldname`: the extension name comes from the schema's `<extensionname>`, not the database table's `dbTableName`. Verify the schema and accepted binding in the target SIS.
-- Do not invent arbitrary SQL or generic writes for related tables. Implement a binding only after the actual source, relationship, write-back rules, validation, and supported persistence path are established.
-- Validate identifiers before using them in selectors or form names, and insert configured labels as text rather than HTML.
-- Hidden or client-side read-only fields are not a security boundary. Confirm permissions and server-side enforcement separately.
+Rows following the configured fields retain their original order and receive vertical group borders and indentation. Existing header rows separate these trailing groups; hidden rows are excluded from the visible borders.
 
-## Validation
+Read/Write leaves the original control state unchanged; it does not grant permissions. Hidden and client-side Read-only are presentation behavior, not security. Hidden enabled controls can be submitted. Additional Submit buttons invoke the original button and require it to be uniquely identifiable. Test required fields, validation, and saves in PowerSchool.
 
-Test on a non-production instance with the target PowerSchool version and district customizations. Check both rendered and persisted values, permissions, validation, and behavior when a configured field or page element is missing. Update the relevant feature-specific documentation when mapping or runtime behavior changes.
+The editor does not offer row-class editing. Classes already in generic saved or imported settings are retained and applied. It supports generic import/export, not legacy module exports. Reset preserves native row order while applying group styling and headers, without adding registered fields, provider templates, or Submit buttons. Teacher 504 retains its read-only registered defaults. Reset does not reset PowerSchool preferences.
+
+Student legal name and legacy guardianship entries are unavailable in the editor when their corresponding PowerSchool preferences disable them; saved settings are retained. Teacher fields default to Read-only. Teacher pages have no data-entry form, so Read/Write does not enable saving and Submit buttons are unavailable.
+
+The runtime resolves catalog rows and registered templates, moves configured content, and removes unused `iisd-extension-templates` tables on managed pages. It reports invalid registrations, ambiguous or missing required rows, and unsupported layouts instead of guessing. Verify plugin ordering and inspect errors and the browser console in a non-production SIS.

@@ -1,5 +1,7 @@
 # Quick Reference - What Changed
 
+> Historical: this describes the retired staff-specific implementation. See [current staff CodeSet guidance](../faculty_demographics/field-mappings-and-runtime.md#codeset-backed-fields).
+
 ## Files Modified (5 files)
 
 ### 1. ✅ edit.iisd_configuration.content.footer.txt

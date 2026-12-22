@@ -1,0 +1,32 @@
+name: Generic page checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check generic JavaScript syntax
+        run: |
+          for file in IISD_Configuration/web_root/admin/iisd_configuration/scripts/*.js; do
+            node --check "$file"
+          done
+      - name: Run generic page tests
+        run: node --test tests/generic/*.test.js
+      - name: Check plugin package layout
+        run: node tests/package-layout.test.js
+      - name: Check provider registrations
+        run: |
+          node tests/registrations.test.js
+          node tests/registration-loader.test.js
+          node tests/registration-settings.test.js

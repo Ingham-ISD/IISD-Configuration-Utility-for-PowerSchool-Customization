@@ -39,10 +39,10 @@ try {
     $currentReference = "?v=$($versions['IISD_Configuration'])"
     $nextReference = "?v=$nextMainVersion"
     $facultyFragment = $facultyFragment.Replace($nextReference, $currentReference)
-    $facultyFragment = $facultyFragment.Replace("staff-edit.js$currentReference", "staff-edit.js$nextReference")
+    $facultyFragment = $facultyFragment.Replace("generic-runtime.js$currentReference", "generic-runtime.js$nextReference")
     [System.IO.File]::WriteAllText($facultyFragmentPath, $facultyFragment)
 
-    $invalidFragment = $facultyFragment.Replace("staff-edit.js$nextReference", "staff-edit.js?v=1.2.3")
+    $invalidFragment = $facultyFragment.Replace("generic-runtime.js$nextReference", "generic-runtime.js?v=1.2.3")
     [System.IO.File]::WriteAllText($facultyFragmentPath, $invalidFragment)
     Assert-Fails { & $script -Project "IISD_Configuration" } "Expected exactly 4 cache references"
     [System.IO.File]::WriteAllText($facultyFragmentPath, $facultyFragment + "`n<script src=`"extra.js$currentReference`"></script>")
@@ -104,19 +104,24 @@ try {
                 Assert-True ($null -ne $zip.GetEntry($entryName)) "$project archive missing $entryName"
             }
             if ($project -eq "IISD_Configuration") {
-                $entry = $zip.GetEntry("web_root/admin/iisd_configuration/teacherportal/settings_student_504.html")
+                $entry = $zip.GetEntry("web_root/admin/iisd_configuration/generic-settings.html")
                 $reader = [System.IO.StreamReader]::new($entry.Open())
-                try { $settings504 = $reader.ReadToEnd() }
+                try { $settings = $reader.ReadToEnd() }
                 finally { $reader.Dispose() }
-                Assert-True ([regex]::Matches($settings504, [regex]::Escape("?v=$expectedVersion")).Count -eq 4) "504 settings has stale script versions"
-                $fragment504 = Get-Content -LiteralPath (Join-Path $temporaryRoot "IISD_Student_Extensions\web_root\teachers\studentpages\504.iisd_configuration.content.footer.txt") -Raw
-                Assert-True ([regex]::Matches($fragment504, [regex]::Escape("?v=$expectedVersion")).Count -eq 4) "504 fragment has stale shared script versions"
+                Assert-True ([regex]::Matches($settings, [regex]::Escape("?v=$expectedVersion")).Count -eq 3) "Generic settings has stale script versions"
+                foreach ($page in @("demo", "504")) {
+                    $teacherFragment = Get-Content -LiteralPath (Join-Path $temporaryRoot "IISD_Student_Extensions\web_root\teachers\studentpages\$page.iisd_configuration.content.footer.txt") -Raw
+                    Assert-True ([regex]::Matches($teacherFragment, [regex]::Escape("?v=$expectedVersion")).Count -eq 4) "$page teacher fragment has stale shared script versions"
+                    foreach ($scriptName in @("registrations.js", "generic-pages.js", "group-layout.js", "generic-runtime.js")) {
+                        Assert-True ($teacherFragment.Contains("$scriptName`?v=$expectedVersion")) "$page teacher fragment has an outdated $scriptName"
+                    }
+                }
                 foreach ($page in @("edit", "new")) {
                     $entry = $zip.GetEntry("web_root/admin/faculty/$page.iisd_configuration.content.footer.txt")
                     $reader = [System.IO.StreamReader]::new($entry.Open())
                     try { $fragment = $reader.ReadToEnd() }
                     finally { $reader.Dispose() }
-                    foreach ($scriptName in @("registrations.js", "staff-demographics-definition.js", "group-layout.js", "staff-edit.js")) {
+                    foreach ($scriptName in @("registrations.js", "generic-pages.js", "group-layout.js", "generic-runtime.js")) {
                         Assert-True ($fragment.Contains("$scriptName`?v=$expectedVersion")) "$page archive has an outdated $scriptName"
                     }
                     Assert-True ([regex]::Matches($fragment, [regex]::Escape("?v=$expectedVersion")).Count -eq 4) "$page archive has unexpected faculty script versions"

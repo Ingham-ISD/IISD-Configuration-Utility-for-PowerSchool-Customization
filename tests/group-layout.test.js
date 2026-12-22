@@ -3,6 +3,7 @@ if (!Array.prototype.some) Array.prototype.some = function (f) { for (var i = 0;
 if (!Array.prototype.every) Array.prototype.every = function (f) { for (var i = 0; i < this.length; i++) if (!f(this[i], i)) return false; return true; };
 if (!Array.prototype.forEach) Array.prototype.forEach = function (f) { for (var i = 0; i < this.length; i++) f(this[i], i); };
 if (!Array.prototype.indexOf) Array.prototype.indexOf = function (value) { for (var i = 0; i < this.length; i++) if (this[i] === value) return i; return -1; };
+if (!String.prototype.trim) String.prototype.trim = function () { return this.replace(/^\s+|\s+$/g, ""); };
 var fso = new ActiveXObject("Scripting.FileSystemObject");
 var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName));
 var source = fso.OpenTextFile(fso.BuildPath(root, "IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\group-layout.js"), 1).ReadAll();

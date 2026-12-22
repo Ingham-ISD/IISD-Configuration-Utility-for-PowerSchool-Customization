@@ -1,5 +1,7 @@
 # Git Commit Message Template
 
+> Historical: this describes the retired staff-specific implementation. See [current staff CodeSet guidance](../faculty_demographics/field-mappings-and-runtime.md#codeset-backed-fields).
+
 ```
 feat: Convert faculty dropdown fields to jQuery UI autocomplete with configurable validation
 

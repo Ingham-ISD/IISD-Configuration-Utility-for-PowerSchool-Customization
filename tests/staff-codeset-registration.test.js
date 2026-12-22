@@ -15,7 +15,7 @@ eval(read("IISD_Configuration\\web_root\\admin\\iisd_configuration\\scripts\\reg
 var manifest = eval("(" + read("IISD_Staff_Extensions\\web_root\\admin\\iisd_configuration\\registrations\\registration_IISD_Staff_Extensions.json") + ")");
 function definition() { return { fields: [["title", "Title"]], extensionFields: [] }; }
 function merge(data, target) {
-  return window.IISDRegistrations.merge([{ filename: "registration_IISD_Staff_Extensions.json", data: data }],
+  return window.IISDGenericRegistrations.merge([{ filename: "registration_IISD_Staff_Extensions.json", data: data }],
     "staff-edit", target, []);
 }
 var target = definition();
@@ -55,6 +55,6 @@ manifest.codeSets[0].codeType = 123;
 assert(merge(manifest, definition()).length, "A non-string CodeType must be rejected");
 manifest.codeSets = original;
 target = definition();
-assert(!window.IISDRegistrations.merge([], "staff-edit", target, []).length && !target.codeSets,
+assert(!window.IISDGenericRegistrations.merge([], "staff-edit", target, []).length && !target.codeSets,
   "No provider must mean no CodeSet metadata");
 WScript.Echo("Staff CodeSet registration checks passed.");

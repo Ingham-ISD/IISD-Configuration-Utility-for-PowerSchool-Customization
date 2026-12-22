@@ -6,7 +6,7 @@ This guide is for a PowerSchool SIS administrator installing the IISD plug-ins f
 
 | Plug-in | Purpose |
 |---|---|
-| **IISD Configuration** | The shared foundation. It adds settings pages for arranging fields, groups, and display options on supported staff and student pages. |
+| **IISD Configuration** | The shared foundation. It adds a settings page for arranging fields, groups, and display options on supported student, staff, and teacher pages. |
 | **IISD Staff Extensions** | Adds staff extension fields and controls that IISD Configuration can make available on staff pages. |
 | **IISD Student Extensions** | Adds student extension fields and controls for supported administrator and teacher pages, including a district-home layout. |
 
@@ -36,7 +36,7 @@ See PowerSchool's instructions for [installing](https://ps.powerschool-docs.com/
 
 Registration makes extension fields available to the configuration pages; it is separate from installing and enabling the plug-ins.
 
-1. Under **System Management > Customizations**, open **IISD Config: Admin Portal > Plugin Registrations**.
+1. Under **System Management > Customizations**, open **IISD Configuration**, then select **Plugin Registrations**.
 2. Select **Browse registration files** and add these files to the selected list, if they are not already present:
    - `registration_IISD_Staff_Extensions.json`
    - `registration_IISD_Student_Extensions.json`
@@ -47,12 +47,13 @@ If a file cannot be found, confirm its extension plug-in is installed and enable
 
 ## 3. Visit and configure the pages
 
-Under **System Management > Customizations**, review the applicable pages in both **IISD Config: Admin Portal** and **IISD Config: Teacher Portal**:
+Under **System Management > Customizations**, open **IISD Configuration** and select the applicable Section and Page:
 
-- **Admin Portal:** Staff Demographics, Student Demographics, Student Current Enrollment, Student Emergency, and Student District Home.
-- **Teacher Portal:** Student Demographics and Student IEP Accommodations Info.
+- **Student:** Demographics, Current Enrollment, Medical Contacts, and District Home.
+- **Staff:** New Staff Member and Staff Demographics.
+- **Teacher:** Student Demographics and Student 504.
 
-On each page your district uses, review the defaults, add desired extension fields from the available-field catalog where applicable, arrange fields and groups, choose display/access options, and save. Installing or registering an extension does not automatically add its fields to an existing saved layout. Save the teacher settings pages after changing registrations so their teacher-portal registration snapshots are refreshed.
+On each page your district uses, review the defaults, add desired extension fields from the available-field catalog where applicable, arrange fields and groups, choose display/access options, and save. Installing or registering an extension does not automatically add its fields to an existing saved layout. Save generic settings after changing registrations to refresh the teacher snapshot. Teacher pages have no data-entry form and default to Read-only.
 
 For staff fields that use predefined choices, the plug-in does not create PowerSchool CodeSets. Set up the applicable CodeTypes and values as described in the [staff CodeSet instructions](faculty_demographics/field-mappings-and-runtime.md#codeset-backed-fields), and review the free-form options.
 

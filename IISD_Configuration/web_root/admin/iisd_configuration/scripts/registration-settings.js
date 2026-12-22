@@ -60,7 +60,7 @@ require(["jquery"], function ($j) {
     $j.ajax({ url: directory + name, dataType: "json", cache: false })
       .done(function (manifest) {
         try {
-          window.IISDRegistrations.validateManifest(manifest, name);
+          window.IISDGenericRegistrations.validateManifest(manifest, name);
         } catch (error) {
           $row.text(name + ": invalid registration (" + error.message + ")");
           return;
@@ -141,7 +141,7 @@ require(["jquery"], function ($j) {
       message("The saved registration list is invalid JSON. No changes can be saved.");
     }
   } else {
-    $j.ajax({ url: directory + "index.json", dataType: "json", cache: false })
+    $j.ajax({ url: "/admin/iisd_configuration/registrations/index.json", dataType: "json", cache: false })
       .done(initialize)
       .fail(function (xhr, status) {
         message("Could not load the current registration index (HTTP " + xhr.status + ", " + status +
