@@ -52,16 +52,27 @@ test("catalog uses real native rows and page-specific registrations", () => {
   api.validateCatalog(catalog);
   const fields = api.fieldsForPage(catalog.pages[0], [manifest]);
   assert.equal(fields.find((field) => field.id === "Name").rowIds[0], "generalDemoPageTRLastFirst");
+  assert.equal(fields.find((field) => field.id === "HomeAddress").rowLabels[1], "Home City / State / ZIP");
+  assert.equal(fields.find((field) => field.id === "OldGuardianship").fallbackRowId, "generalDemoPageTRGuardianship");
   assert.equal(fields.find((field) => field.id === "LegalName").controlId, "legalLastName");
   assert.equal(fields.find((field) => field.id === "iisd.student.nickname").rowIds[0],
     "iisdExtension_u_iisd_students_nickname");
   assert.equal(fields.some((field) => field.id === "iisd.student.504.cep"), false);
-  assert.ok(fields.find((field) => field.id === "iisd.student.country_of_birth").unsupported);
+  assert.equal(fields.find((field) => field.id === "iisd.student.country_of_birth").optionSource.codeType, "Country");
+  assert.equal(fields.find((field) => field.id === "iisd.student.home_room").defaultBefore, "OldGuardianship");
+  assert.equal(fields.find((field) => field.id === "iisd.student.home_room").defaultMode, "readWrite");
+  assert.equal(fields.find((field) => field.id === "iisd.student.school_email").defaultMode, "hidden");
+  assert.equal(fields.find((field) => field.id === "iisd.student.ethnic_indian").defaultGroupId, "group-ethnic-codes");
+  assert.equal(fields.find((field) => field.id === "iisd.student.nickname").defaultIncluded, undefined);
   const transfer = catalog.pages.find((page) => page.id === "student-edittransfer1");
   assert.equal(transfer.anchorControlId, "fieldEntryDate");
   assert.equal(transfer.fields.find((field) => field.id === "ExitCode").controlId, "selectExitCode");
+  const approval = api.fieldsForPage(transfer, []).find((field) => field.id === "ApprovalTime");
+  assert.equal(approval.optional, true);
+  assert.equal(approval.defaultGroupId, "group-transfer-district");
   const emergency = catalog.pages.find((page) => page.id === "student-emergency");
   assert.equal(emergency.fields.find((field) => field.id === "Allergies").rowIds[0], "emergencyPageTRAllergies");
+  assert.equal(catalog.pages.find((page) => page.id === "student-district-home").settingsOnly, true);
 });
 
 test("catalog rejects duplicate IDs and invalid rows", () => {
@@ -74,6 +85,24 @@ test("catalog rejects duplicate IDs and invalid rows", () => {
   const badAnchor = JSON.parse(JSON.stringify(catalog));
   badAnchor.pages[0].anchorControlId = "otherAnchor";
   assert.throws(() => api.validateCatalog(badAnchor), /page catalog/);
+  const badOptional = JSON.parse(JSON.stringify(catalog));
+  badOptional.pages[0].fields[0].optional = "yes";
+  assert.throws(() => api.validateCatalog(badOptional), /field/);
+  const badFallback = JSON.parse(JSON.stringify(catalog));
+  badFallback.pages[0].fields[0].validationKey = "#invalid";
+  assert.throws(() => api.validateCatalog(badFallback), /field/);
+  const badLabels = JSON.parse(JSON.stringify(catalog));
+  badLabels.pages[0].fields.find((field) => field.id === "HomeAddress").rowLabels.pop();
+  assert.throws(() => api.validateCatalog(badLabels), /field/);
+  const badFallbackRow = JSON.parse(JSON.stringify(catalog));
+  badFallbackRow.pages[0].fields.find((field) => field.id === "HomeAddress").fallbackRowId = "unknown";
+  assert.throws(() => api.validateCatalog(badFallbackRow), /field/);
+  const badGroup = JSON.parse(JSON.stringify(catalog));
+  badGroup.pages.find((page) => page.id === "student-edittransfer1").defaultGroups[0].headerMode = "bad";
+  assert.throws(() => api.validateCatalog(badGroup), /group/);
+  const badDefaults = JSON.parse(JSON.stringify(catalog));
+  badDefaults.pages[0].defaultRegistered[0].before = "missing";
+  assert.throws(() => api.validateCatalog(badDefaults), /registered default/);
 });
 
 test("configuration validation rejects duplicates, unsupported modes, and unsafe classes", () => {
@@ -89,6 +118,37 @@ test("configuration validation rejects duplicates, unsupported modes, and unsafe
   config.pages["student-demographics"].fields[0].mode = "readWrite";
   config.pages["student-demographics"].fields[0].rowClass = "two classes";
   assert.throws(() => api.parseConfig(JSON.stringify(config)), /field/);
+  config.pages["student-demographics"].fields[0].rowClass = "";
+  config.pages["student-demographics"].fields[0].allowFreeForm = "yes";
+  assert.throws(() => api.parseConfig(JSON.stringify(config)), /field/);
+  config.pages["student-demographics"].fields = [{ id: "submit-one", type: "submit", groupId: "group1" }];
+  assert.throws(() => api.parseConfig(JSON.stringify(config)), /submit button/);
+  config.pages["student-demographics"].fields = [{ id: "submit-one", type: "submit" },
+    { id: "submit-one", type: "submit" }];
+  assert.throws(() => api.parseConfig(JSON.stringify(config)), /submit button/);
+  config.pages["student-demographics"].fields = [
+    { id: "Name", mode: "readWrite", rowClass: "" },
+    { id: "Name", rowId: "firstRow", mode: "readWrite", rowClass: "" }
+  ];
+  assert.throws(() => api.parseConfig(JSON.stringify(config)), /duplicate/);
+  config.pages["student-demographics"].fields = [
+    { id: "Name", rowId: "firstRow", mode: "readWrite", rowClass: "" },
+    { id: "Name", rowId: "firstRow", mode: "readWrite", rowClass: "" }
+  ];
+  assert.throws(() => api.parseConfig(JSON.stringify(config)), /duplicate/);
+});
+
+test("native defaults cannot contain an active layout", () => {
+  const config = { version: 1, pages: { sample: { fields: [], nativeDefault: true } } };
+  assert.equal(api.parseConfig(JSON.stringify(config)).pages.sample.nativeDefault, true);
+  config.pages.sample.fields.push({ id: "field", mode: "hidden", rowClass: "" });
+  assert.throws(() => api.parseConfig(JSON.stringify(config)), /native default/);
+  config.pages.sample.fields = [];
+  config.pages.sample.nativeDefault = false;
+  assert.throws(() => api.parseConfig(JSON.stringify(config)), /native default/);
+  delete config.pages.sample.nativeDefault;
+  config.pages.sample.knownDefaultGroups = ["group", "group"];
+  assert.throws(() => api.parseConfig(JSON.stringify(config)), /known default groups/);
 });
 
 test("configuration exports round-trip and reject unknown pages or wrong export types", () => {
@@ -107,6 +167,20 @@ test("configuration exports round-trip and reject unknown pages or wrong export 
   const missingGroup = JSON.parse(exported);
   missingGroup.pages["student-demographics"].groups = [];
   assert.throws(() => api.importConfig(JSON.stringify(missingGroup), catalog), /configured field/);
+  assert.equal(api.importPreferences(exported), null);
+  const withPreferences = api.exportConfig(config,
+    { legalNameEnabled: true, disableOriginalContactTypes: false });
+  assert.equal(api.importPreferences(withPreferences).legalNameEnabled, true);
+  assert.equal(api.importPreferences(withPreferences).disableOriginalContactTypes, false);
+  const withDistrict = api.exportConfig(config,
+    { legalNameEnabled: false, disableOriginalContactTypes: false, districtHomeActWriting: true });
+  assert.equal(api.importPreferences(withDistrict).districtHomeActWriting, true);
+  const badPreferences = JSON.parse(withPreferences);
+  badPreferences.iisdExport.powerSchoolPreferences.legalNameEnabled = "true";
+  assert.throws(() => api.importPreferences(JSON.stringify(badPreferences)), /preferences/i);
+  const badDistrict = JSON.parse(withDistrict);
+  badDistrict.pages["student-district-home"] = { fields: [{ id: "Name", mode: "readOnly", rowClass: "" }] };
+  assert.throws(() => api.importConfig(JSON.stringify(badDistrict), catalog), /settings-only/);
 });
 
 test("duplicate registration IDs are rejected rather than silently overriding a native field", () => {
@@ -143,11 +217,11 @@ test("registrations can describe fields, groups, and option sources on another p
   const groupedWithOptions = api.fieldsForPage({ id: "admin-example", fields: [] },
     [{ filename: "registration_Example.json", data: custom }])[0];
   assert.equal(groupedWithOptions.providerGroup.containerId, "exampleGroup");
-  assert.ok(groupedWithOptions.unsupported);
+  assert.equal(groupedWithOptions.optionSource.codeType, "Example");
   custom.codeSets = [];
   const grouped = api.fieldsForPage({ id: "admin-example", fields: [] },
     [{ filename: "registration_Example.json", data: custom }])[0];
-  assert.equal(grouped.unsupported, "");
+  assert.equal(grouped.optionSource, undefined);
   assert.equal(grouped.providerGroup.members[0].rowId, field.rows["admin-example"]);
 
   custom.pages["../invalid"] = custom.pages["admin-example"];

@@ -6,38 +6,127 @@ require(["jquery"], function ($j) {
   var $page = $j("#iisd-generic-page");
   var $status = $j("#iisd-generic-status");
   var $body = $j("#iisd-generic-fields");
+  var $available = $j("#iisd-generic-available-fields");
   var $save = $j("#iisd-generic-save");
   var $value = $j("#iisd-generic-config");
   var $export = $j("#iisd-generic-export");
   var $import = $j("#iisd-generic-import");
+  var $reset = $j("#iisd-generic-reset");
   var $file = $j("#iisd-generic-import-file");
-  var $groupEditor = $j("#iisd-generic-group-editor");
-  var $groupList = $j("#iisd-generic-groups");
-  var $newGroup = $j("#iisd-generic-new-group");
+  var $addGroup = $j("#iisd-generic-add-group");
+  var $addSubmit = $j("#iisd-generic-add-submit");
+  var $studentPreferences = $j("#iisd-generic-student-preferences");
+  var $legalEnabled = $j("#iisd-generic-legal-enabled");
+  var $contactsDisabled = $j("#iisd-generic-contacts-disabled");
+  var $legalValue = $j("#iisd-generic-legal-value");
+  var $contactsValue = $j("#iisd-generic-contacts-value");
+  var $districtPreferences = $j("#iisd-generic-district-preferences");
+  var $actEnabled = $j("#iisd-generic-act-enabled");
+  var $actValue = $j("#iisd-generic-act-value");
   var catalog, config, currentPage, entries, groups;
   var cached = Object.create(null);
   var cachedGroups = Object.create(null);
+  var nativeBaselines = Object.create(null);
   var importedPending = false;
+  var resetPending = false;
+  var draggedEntry = null;
+  var legalEnabled, contactsDisabled, actEnabled, initialLegalEnabled, initialContactsDisabled, initialActEnabled;
 
   function fail(message) {
     $status.text(message);
     importedPending = false;
+    resetPending = false;
     $save.prop("disabled", true);
     $export.prop("disabled", true);
     $import.prop("disabled", true);
-    $groupEditor.prop("disabled", true);
+    $reset.prop("disabled", true);
+    $addGroup.prop("disabled", true);
+    $addSubmit.prop("disabled", true);
+    $studentPreferences.prop("disabled", true);
+    $districtPreferences.prop("disabled", true);
+  }
+
+  function includeNativeFields(settings, pages) {
+    pages.forEach(function (page) {
+      if (page.settingsOnly || !Object.prototype.hasOwnProperty.call(settings.pages, page.id) ||
+        settings.pages[page.id].nativeDefault) return;
+      var pageSettings = settings.pages[page.id];
+      var selected = pageSettings.fields;
+      var knownGroups = pageSettings.knownDefaultGroups || [];
+      var groups = pageSettings.groups || [];
+      (page.defaultGroups || []).forEach(function (group) {
+        if (knownGroups.indexOf(group.id) !== -1) return;
+        if (!groups.some(function (item) { return item.id === group.id; })) {
+          groups.push(JSON.parse(JSON.stringify(group)));
+        }
+        knownGroups.push(group.id);
+      });
+      if (groups.length) pageSettings.groups = groups;
+      if (knownGroups.length) pageSettings.knownDefaultGroups = knownGroups;
+      page.fields.forEach(function (field) {
+        var matches = selected.filter(function (item) { return item.id === field.id && !item.type; });
+        var composite = field.rowIds && field.rowIds.length > 1;
+        var defaultGroup = !matches.length && field.defaultGroupId &&
+          groups.some(function (group) { return group.id === field.defaultGroupId; }) ? field.defaultGroupId : "";
+        matches.forEach(function (item) {
+          if (item.rowId && (!composite || field.rowIds.indexOf(item.rowId) === -1)) {
+            throw new Error("Saved field row is unavailable: " + item.rowId);
+          }
+        });
+        if (composite && matches.length && !matches[0].rowId) {
+          var index = selected.indexOf(matches[0]);
+          var expanded = field.rowIds.map(function (rowId) {
+            var item = JSON.parse(JSON.stringify(matches[0]));
+            item.rowId = rowId;
+            return item;
+          });
+          selected.splice.apply(selected, [index, 1].concat(expanded));
+          matches = expanded;
+        }
+        if (composite) {
+          field.rowIds.forEach(function (rowId) {
+            if (matches.some(function (item) { return item.rowId === rowId; })) return;
+            var item = { id: field.id, rowId: rowId, mode: "readWrite", rowClass: "" };
+            if (matches.length && matches[0].groupId) item.groupId = matches[0].groupId;
+            else if (defaultGroup) item.groupId = defaultGroup;
+            selected.push(item);
+          });
+        } else if (!matches.length) {
+          var item = { id: field.id, mode: "readWrite", rowClass: "" };
+          if (defaultGroup) item.groupId = defaultGroup;
+          selected.push(item);
+        }
+      });
+    });
+  }
+
+  function cachedPageConfig(pageId) {
+    var page = { fields: cached[pageId].filter(function (entry) { return entry.include; })
+      .map(function (entry) {
+        if (entry.submit) return { id: entry.id, type: "submit" };
+        var field = { id: entry.id, mode: entry.mode, rowClass: entry.rowClass };
+        if (entry.groupId) field.groupId = entry.groupId;
+        if (entry.rowId) field.rowId = entry.rowId;
+        if (entry.allowFreeForm) field.allowFreeForm = true;
+        return field;
+      }) };
+    if (cachedGroups[pageId].length) page.groups = cachedGroups[pageId];
+    var knownGroups = config.pages[pageId] && config.pages[pageId].knownDefaultGroups
+      ? config.pages[pageId].knownDefaultGroups.slice() : [];
+    var catalogPage = catalog.pages.filter(function (item) { return item.id === pageId; })[0];
+    (catalogPage.defaultGroups || []).forEach(function (group) {
+      if (knownGroups.indexOf(group.id) === -1) knownGroups.push(group.id);
+    });
+    if (knownGroups.length) page.knownDefaultGroups = knownGroups;
+    return page;
   }
 
   function currentConfig() {
     var result = JSON.parse(JSON.stringify(config));
     Object.keys(cached).forEach(function (pageId) {
-      result.pages[pageId] = { fields: cached[pageId].filter(function (entry) { return entry.include; })
-        .map(function (entry) {
-          var field = { id: entry.id, mode: entry.mode, rowClass: entry.rowClass };
-          if (entry.groupId) field.groupId = entry.groupId;
-          return field;
-        }) };
-      if (cachedGroups[pageId].length) result.pages[pageId].groups = cachedGroups[pageId];
+      var page = cachedPageConfig(pageId);
+      if (nativeBaselines[pageId] !== undefined && JSON.stringify(page) === nativeBaselines[pageId]) return;
+      result.pages[pageId] = page;
     });
     return api.parseConfig(JSON.stringify(result));
   }
@@ -46,98 +135,305 @@ require(["jquery"], function ($j) {
     $save.prop("disabled", false);
     $export.prop("disabled", false);
     $import.prop("disabled", false);
-    $groupEditor.prop("disabled", false);
+    $reset.prop("disabled", false);
+    $addGroup.prop("disabled", !!currentPage.settingsOnly);
+    $addSubmit.prop("disabled", !!currentPage.settingsOnly);
+    $studentPreferences.prop("disabled", false);
+    $districtPreferences.prop("disabled", !currentPage.settingsOnly);
   }
 
-  function renderGroups() {
-    $groupList.empty();
-    groups.forEach(function (group) {
-      var $container = $j("<fieldset>");
-      $container.append($j("<legend>").text("Group"));
-      var $label = $j("<input>").attr({ type: "text", maxlength: 80, "aria-label": "Group label" })
-        .val(group.label).on("input", function () {
-          group.label = $j(this).val();
-          $body.find("select[data-iisd-group] option").filter(function () { return this.value === group.id; })
-            .text(group.label || "(unnamed group)");
-        });
-      var $header = $j("<select>").attr("aria-label", "Header behavior");
-      [["new", "Create header"], ["existing", "Match header text"], ["existingId", "Match header row ID"]]
-        .forEach(function (option) { $header.append($j("<option>").val(option[0]).text(option[1])); });
-      $header.val(group.headerMode).on("change", function () { group.headerMode = $j(this).val(); });
-      var $headerId = $j("<input>").attr({ type: "text", "aria-label": "Existing header row ID" })
-        .val(group.headerRowId || "").on("input", function () { group.headerRowId = $j(this).val(); });
-      var $layout = $j("<select>").attr("aria-label", "Group layout");
-      [["vertical", "Vertical"], ["horizontal", "Horizontal"]]
-        .forEach(function (option) { $layout.append($j("<option>").val(option[0]).text(option[1])); });
-      $layout.val(group.layout).on("change", function () { group.layout = $j(this).val(); });
-      var $remove = $j("<button>").attr("type", "button").text("Remove group").on("click", function () {
-        if (!window.confirm("Remove this group and ungroup its fields?")) return;
-        entries.forEach(function (entry) { if (entry.groupId === group.id) entry.groupId = ""; });
-        groups.splice(groups.indexOf(group), 1);
-        renderGroups();
-        render();
-      });
-      $container.append($j("<label>").text("Label ").append($label), " ",
-        $j("<label>").text("Header ").append($header), " ",
-        $j("<label>").text("Existing row ID ").append($headerId), " ",
-        $j("<label>").text("Layout ").append($layout), " ", $remove);
-      $groupList.append($container);
+  function groupUnits() {
+    var units = [];
+    entries.forEach(function (entry) {
+      if (!entry.include) return;
+      if (!entry.groupId) { units.push(entry); return; }
+      var group = groups.filter(function (candidate) { return candidate.id === entry.groupId; })[0];
+      if (group && units.indexOf(group) === -1) units.push(group);
     });
+    return units;
   }
 
-  function render() {
+  function reorder(item, siblings, target) {
+    var index = siblings.indexOf(item);
+    if (index === target || target < 0 || target >= siblings.length) return;
+    siblings.splice(target, 0, siblings.splice(index, 1)[0]);
+    var included;
+    if (item.groupId) {
+      var next = 0;
+      entries = entries.map(function (entry) {
+        return entry.include && entry.groupId === item.groupId ? siblings[next++] : entry;
+      });
+    } else {
+      included = [];
+      siblings.forEach(function (unit) {
+        if (groups.indexOf(unit) !== -1) {
+          entries.forEach(function (entry) {
+            if (entry.include && entry.groupId === unit.id) included.push(entry);
+          });
+        } else included.push(unit);
+      });
+      entries = included.concat(entries.filter(function (entry) { return !entry.include; }));
+    }
+    cached[currentPage.id] = entries;
+    render(item, true);
+    $status.text((item.label || "Group") + " moved to position " + (target + 1) + " of " + siblings.length + ".");
+  }
+
+  function siblingsFor(item) {
+    return item.groupId ? entries.filter(function (entry) {
+      return entry.include && entry.groupId === item.groupId;
+    }) : groupUnits();
+  }
+
+  function addOrdering($row, item) {
+    var $handle = $j("<button>").attr({ type: "button", draggable: "true",
+      "aria-label": "Reorder " + item.label, title: "Drag or use the up and down arrow keys" })
+      .addClass("iisd-generic-drag-handle").text("\u2630")
+      .on("dragstart", function (event) {
+        draggedEntry = item;
+        event.originalEvent.dataTransfer.effectAllowed = "move";
+        event.originalEvent.dataTransfer.setData("text/plain", item.id);
+        if (event.stopPropagation) event.stopPropagation();
+      }).on("dragend", function () { draggedEntry = null; })
+      .on("keydown", function (event) {
+        var siblings = siblingsFor(item);
+        var index = siblings.indexOf(item);
+        var target = event.key === "ArrowUp" ? index - 1 : event.key === "ArrowDown" ? index + 1 : index;
+        if (target === index || target < 0 || target >= siblings.length) return;
+        event.preventDefault();
+        reorder(item, siblings, target);
+      });
+    $row.on("dragover", function (event) {
+      if (!draggedEntry || draggedEntry === item || siblingsFor(item).indexOf(draggedEntry) === -1) return;
+      event.preventDefault();
+      if (event.stopPropagation) event.stopPropagation();
+      event.originalEvent.dataTransfer.dropEffect = "move";
+    }).on("drop", function (event) {
+      var siblings = siblingsFor(item);
+      if (!draggedEntry || draggedEntry === item || siblings.indexOf(draggedEntry) === -1) return;
+      event.preventDefault();
+      if (event.stopPropagation) event.stopPropagation();
+      var target = siblings.indexOf(item);
+      var bounds = this.getBoundingClientRect();
+      if (event.originalEvent.clientY >= bounds.top + bounds.height / 2) target++;
+      if (siblings.indexOf(draggedEntry) < target) target--;
+      var moved = draggedEntry;
+      draggedEntry = null;
+      reorder(moved, siblings, target);
+    });
+    return $handle;
+  }
+
+  function renderGroup(group, focusEntry, focusHandle) {
+    var $row = $j("<tr>");
+    var $handle = addOrdering($row, group).prop("disabled", !entries.some(function (entry) {
+      return entry.include && entry.groupId === group.id;
+    }));
+    var $container = $j("<details>");
+    $container.append($j("<summary>").text("Group settings"));
+    var $label = $j("<input>").attr({ type: "text", maxlength: 80, "aria-label": "Group label" })
+      .val(group.label).on("input", function () {
+        group.label = $j(this).val();
+        $title.text(group.label || "(unnamed group)");
+        $handle.attr("aria-label", "Reorder " + group.label);
+        $childTable.attr("aria-label", "Fields in " + group.label);
+        $body.find("select[data-iisd-group] option").filter(function () { return this.value === group.id; })
+          .text(group.label || "(unnamed group)");
+      });
+    var $header = $j("<select>").attr("aria-label", "Header behavior");
+    var headerOptions = [["new", "Create header"], ["existing", "Match header text"], ["existingId", "Match header row ID"]];
+    if (currentPage.id === "student-edittransfer1") headerOptions.push(["district", "Match district header"]);
+    headerOptions.forEach(function (option) { $header.append($j("<option>").val(option[0]).text(option[1])); });
+    $header.val(group.headerMode).on("change", function () { group.headerMode = $j(this).val(); });
+    var $headerId = $j("<input>").attr({ type: "text", "aria-label": "Existing header row ID" })
+      .val(group.headerRowId || "").on("input", function () { group.headerRowId = $j(this).val(); });
+    var $layout = $j("<select>").attr("aria-label", "Group layout");
+    [["vertical", "Vertical"], ["horizontal", "Horizontal"]]
+      .forEach(function (option) { $layout.append($j("<option>").val(option[0]).text(option[1])); });
+    $layout.val(group.layout).on("change", function () { group.layout = $j(this).val(); });
+    var $remove = $j("<button>").attr("type", "button").text("Remove group").on("click", function () {
+      if (!window.confirm("Remove this group and ungroup its fields?")) return;
+      entries.forEach(function (entry) { if (entry.groupId === group.id) entry.groupId = ""; });
+      groups.splice(groups.indexOf(group), 1);
+      render();
+    });
+    $container.append($j("<label>").text("Label ").append($label), " ",
+      $j("<label>").text("Header ").append($header), " ",
+      $j("<label>").text("Existing row ID ").append($headerId), " ",
+      $j("<label>").text("Layout ").append($layout), " ", $remove);
+    var $title = $j("<strong>").text(group.label || "(unnamed group)");
+    var $childBody = $j("<tbody>");
+    var $childTable = $j("<table>").addClass("grid").attr("aria-label", "Fields in " + group.label);
+    $childTable.append($j("<thead>").append($j("<tr>").append(
+      $j("<th>").attr("scope", "col").text("Order"), $j("<th>").attr("scope", "col").text("Field"),
+      $j("<th>").attr("scope", "col").text("Access"), $j("<th>").attr("scope", "col").text("Group"),
+      $j("<th>").attr("scope", "col").text("Action"))), $childBody);
+    $row.append($j("<td>").append($handle), $j("<td>").attr("colspan", 4).append($title, $container, $childTable));
+    $body.append($row);
+    if (group === focusEntry && focusHandle) $handle[0].focus();
+    return $childBody;
+  }
+
+  function render(focusEntry, focusHandle) {
     $body.empty();
-    entries.forEach(function (entry, index) {
+    $available.empty();
+    var groupBodies = Object.create(null);
+    entries.forEach(function (entry) {
       var $row = $j("<tr>");
-      var $include = $j("<input>").attr({ type: "checkbox", "aria-label": "Include " + entry.label })
-        .prop("checked", entry.include).prop("disabled", !!entry.unsupported)
-        .on("change", function () { entry.include = this.checked; });
+      var unavailable = currentPage.id === "student-demographics" &&
+        ((entry.id === "LegalName" && !legalEnabled) || (entry.id === "OldGuardianship" && contactsDisabled));
+      var $fieldCell = $j("<td>").text(entry.label + " (" + (entry.submit ? "submit" : entry.source) + ")" +
+        (entry.providerGroup ? " - provider group: " + entry.providerGroup : "") +
+        (unavailable ? " - unavailable with current PowerSchool preferences" : "") +
+        (entry.unsupported ? " - " + entry.unsupported : ""));
+      if (!entry.include) {
+        var $add = $j("<button>").attr({ type: "button", "aria-label": "Add " + entry.label })
+          .text("Add").prop("disabled", !!entry.unsupported || unavailable).on("click", function () {
+            entry.include = true;
+            render(entry);
+            $status.text(entry.label + " added to included fields.");
+          });
+        $available.append($row.append($fieldCell, $j("<td>").append($add)));
+        if (entry === focusEntry) $add[0].focus();
+        return;
+      }
+      var $handle = addOrdering($row, entry);
+      if (entry.submit) {
+        var $remove = $j("<button>").attr({ type: "button", "aria-label": "Remove " + entry.label })
+          .text("Remove").on("click", function () {
+            entries.splice(entries.indexOf(entry), 1);
+            render();
+          });
+        $row.append($j("<td>").append($handle), $fieldCell, $j("<td>"), $j("<td>"),
+          $j("<td>").append($remove));
+        $body.append($row);
+        if (entry === focusEntry && focusHandle) $handle[0].focus();
+        return;
+      }
+      var $action = $j("<td>");
+      var $removeField;
+      if (entry.source === "native") {
+        $action.text("Always included");
+      } else {
+        $removeField = $j("<button>").attr({ type: "button", "aria-label": "Remove " + entry.label })
+          .text("Remove").prop("disabled", unavailable).on("click", function () {
+            entry.include = false;
+            render(entry);
+            $status.text(entry.label + " moved to available fields.");
+          });
+        $action.append($removeField);
+      }
       var $access = $j("<select>").attr("aria-label", "Access for " + entry.label);
       [["readWrite", "Read/Write"], ["readOnly", "Read-only"], ["hidden", "Hidden"]].forEach(function (option) {
         $access.append($j("<option>").val(option[0]).text(option[1]));
       });
       $access.val(entry.mode).on("change", function () { entry.mode = $j(this).val(); });
+      var $accessCell = $j("<td>").append($access);
+      if (entry.optionSource) {
+        var $freeForm = $j("<input>").attr({ type: "checkbox", "aria-label": "Allow free-form for " + entry.label })
+          .prop("checked", entry.allowFreeForm).on("change", function () { entry.allowFreeForm = this.checked; });
+        $accessCell.append($j("<label>").append($freeForm, " Allow free-form"));
+      }
       var $group = $j("<select>").attr({ "aria-label": "Group for " + entry.label, "data-iisd-group": "" });
       $group.append($j("<option>").val("").text("None"));
       groups.forEach(function (group) {
         $group.append($j("<option>").val(group.id).text(group.label || "(unnamed group)"));
       });
-      $group.val(entry.groupId || "").prop("disabled", !!entry.providerGroup)
-        .on("change", function () { entry.groupId = $j(this).val(); });
-      var $class = $j("<input>").attr({ type: "text", "aria-label": "Row class for " + entry.label })
-        .val(entry.rowClass).on("input", function () { entry.rowClass = $j(this).val(); });
-      var $up = $j("<button>").attr({ type: "button", "aria-label": "Move " + entry.label + " up" })
-        .text("Up").prop("disabled", index === 0).on("click", function () {
-          entries.splice(index - 1, 0, entries.splice(index, 1)[0]); render();
-        });
-      var $down = $j("<button>").attr({ type: "button", "aria-label": "Move " + entry.label + " down" })
-        .text("Down").prop("disabled", index === entries.length - 1).on("click", function () {
-          entries.splice(index + 1, 0, entries.splice(index, 1)[0]); render();
-        });
-      $row.append($j("<td>").append($include),
-        $j("<td>").text(entry.label + " (" + entry.source + ")" +
-          (entry.providerGroup ? " - provider group: " + entry.providerGroup : "") +
-          (entry.unsupported ? " - " + entry.unsupported : "")),
-        $j("<td>").append($access), $j("<td>").append($group),
-        $j("<td>").append($class), $j("<td>").append($up, $down));
-      $body.append($row);
+      $group.val(entry.groupId || "").prop("disabled", !!entry.providerGroup || unavailable)
+        .on("change", function () { entry.groupId = $j(this).val(); render(entry, true); });
+      $row.append($j("<td>").append($handle), $fieldCell, $accessCell, $j("<td>").append($group), $action);
+      if (entry.groupId) {
+        if (!groupBodies[entry.groupId]) {
+          var group = groups.filter(function (candidate) { return candidate.id === entry.groupId; })[0];
+          groupBodies[entry.groupId] = renderGroup(group, focusEntry, focusHandle);
+        }
+        groupBodies[entry.groupId].append($row);
+      } else $body.append($row);
+      if (entry === focusEntry && focusHandle) $handle[0].focus();
+      else if (entry === focusEntry && $removeField) $removeField[0].focus();
+    });
+    groups.forEach(function (group) {
+      if (!groupBodies[group.id]) renderGroup(group, focusEntry, focusHandle);
     });
   }
 
+  function defaultEntry(field, applyDefaults) {
+    return { id: field.id, label: field.label, source: field.source, rowIds: field.rowIds,
+      include: (field.source === "native" || (applyDefaults && !!field.defaultIncluded)) && !field.unsupported,
+      mode: applyDefaults ? (field.defaultMode || "readWrite") : "readWrite", rowClass: "",
+      groupId: applyDefaults ? (field.defaultGroupId || "") : "",
+      optionSource: field.optionSource, allowFreeForm: false,
+      providerGroup: field.providerGroup && field.providerGroup.label, unsupported: field.unsupported };
+  }
+
+  function rowLabel(field, rowId) {
+    var index = field.rowIds.indexOf(rowId);
+    return field.rowLabels && field.rowLabels[index] || field.label + " - " + rowId;
+  }
+
+  function defaultEntries(field, applyDefaults) {
+    if (field.source !== "native" || !field.rowIds || field.rowIds.length < 2) {
+      return [defaultEntry(field, applyDefaults)];
+    }
+    return field.rowIds.map(function (rowId) {
+      var entry = defaultEntry(field, applyDefaults);
+      entry.rowId = rowId;
+      entry.label = rowLabel(field, rowId);
+      return entry;
+    });
+  }
+
+  function orderDefaults(items, fields, page) {
+    fields.forEach(function (field) {
+      if (!field.defaultBefore) return;
+      var index = items.findIndex(function (entry) { return entry.id === field.id; });
+      var before = items.findIndex(function (entry) { return entry.id === field.defaultBefore; });
+      if (index < 0 || before < 0) return;
+      var entry = items.splice(index, 1)[0];
+      items.splice(items.findIndex(function (candidate) { return candidate.id === field.defaultBefore; }), 0, entry);
+    });
+    if (page.defaultSubmitAfter) {
+      var at = items.findIndex(function (entry) { return entry.id === page.defaultSubmitAfter; });
+      while (at + 1 < items.length && items[at + 1].id === page.defaultSubmitAfter) at++;
+      var id = "submit-default";
+      var suffix = 1;
+      while (items.some(function (entry) { return entry.id === id; })) id = "submit-default-" + suffix++;
+      items.splice(at + 1, 0, { id: id, label: "Submit button", submit: true, include: true });
+    }
+  }
+
   function selectPage() {
+    draggedEntry = null;
     currentPage = catalog.pages.filter(function (page) { return page.id === $page.val(); })[0];
     if (!currentPage) { fail("Page not found in catalog."); return; }
+    $studentPreferences.prop("hidden", currentPage.id !== "student-demographics");
+    $districtPreferences.prop("hidden", currentPage.id !== "student-district-home");
+    if (currentPage.settingsOnly) {
+      entries = []; groups = [];
+      $body.empty(); $available.empty();
+      $status.text(importedPending ? "Configuration imported. Review it and save to apply the changes." :
+        resetPending ? "Configuration reset. Save to apply the changes." :
+        "This page uses the existing Student Extensions layout.");
+      importedPending = false;
+      resetPending = false;
+      ready();
+      return;
+    }
     if (cached[currentPage.id]) {
       entries = cached[currentPage.id]; groups = cachedGroups[currentPage.id];
-      renderGroups(); render(); ready(); $status.text(""); return;
+      render(); ready(); $status.text(""); return;
     }
     $page.prop("disabled", true);
     $save.prop("disabled", true);
     $export.prop("disabled", true);
     $import.prop("disabled", true);
-    $groupEditor.prop("disabled", true);
+    $reset.prop("disabled", true);
+    $addGroup.prop("disabled", true);
+    $addSubmit.prop("disabled", true);
+    $studentPreferences.prop("disabled", true);
+    $districtPreferences.prop("disabled", true);
     $body.empty();
-    $groupList.empty();
+    $available.empty();
     $status.text("Loading registrations...");
     window.IISDGenericRegistrations.load($j, currentPage.id, { fields: [], studentFields: [], extensionFields: [] }, [],
       function (errors, manifests) {
@@ -145,56 +441,105 @@ require(["jquery"], function ($j) {
         if (errors.length || !manifests) { fail("Could not load registrations: " + errors.join(" ")); return; }
         try {
           var fields = api.fieldsForPage(currentPage, manifests);
-          var savedPage = Object.prototype.hasOwnProperty.call(config.pages, currentPage.id)
+          var hasSavedPage = Object.prototype.hasOwnProperty.call(config.pages, currentPage.id);
+          var savedPage = hasSavedPage
             ? config.pages[currentPage.id] : { fields: [] };
           var saved = savedPage.fields;
-          groups = JSON.parse(JSON.stringify(savedPage.groups || []));
+          groups = JSON.parse(JSON.stringify(!hasSavedPage || savedPage.nativeDefault
+            ? (currentPage.defaultGroups || []) : (savedPage.groups || [])));
           var byId = Object.create(null);
+          var selectedIds = Object.create(null);
           fields.forEach(function (field) { byId[field.id] = field; });
           entries = saved.map(function (item) {
+            if (item.type === "submit") {
+              return { id: item.id, label: "Submit button", submit: true, include: true };
+            }
             var field = byId[item.id];
             if (!field) throw new Error("Saved field is unavailable: " + item.id);
             if (field.unsupported) throw new Error(field.label + ": " + field.unsupported);
             if (field.providerGroup && item.groupId) throw new Error("Provider group fields cannot join another group: " + field.label);
-            delete byId[item.id];
-            return { id: field.id, label: field.label, source: field.source,
+            if (item.rowId && (field.source !== "native" || field.rowIds.length < 2 ||
+              field.rowIds.indexOf(item.rowId) === -1)) throw new Error("Saved field row is unavailable: " + item.rowId);
+            selectedIds[field.id] = true;
+            return { id: field.id, rowId: item.rowId,
+              label: item.rowId ? rowLabel(field, item.rowId) : field.label, rowIds: field.rowIds, source: field.source,
               include: true, mode: item.mode, rowClass: item.rowClass, groupId: item.groupId || "",
+              optionSource: field.optionSource, allowFreeForm: item.allowFreeForm === true,
               providerGroup: field.providerGroup && field.providerGroup.label, unsupported: field.unsupported };
           });
           fields.forEach(function (field) {
-            if (byId[field.id]) entries.push({ id: field.id, label: field.label, source: field.source,
-              include: false, mode: "readWrite", rowClass: "", groupId: "",
-              providerGroup: field.providerGroup && field.providerGroup.label, unsupported: field.unsupported });
+            if (selectedIds[field.id]) return;
+            var defaults = defaultEntries(field, !hasSavedPage);
+            if (field.defaultGroupId && (savedPage.nativeDefault || (hasSavedPage && field.source === "registered")) &&
+              groups.some(function (group) { return group.id === field.defaultGroupId; })) {
+              defaults.forEach(function (entry) { entry.groupId = field.defaultGroupId; });
+            }
+            entries.push.apply(entries, defaults);
           });
+          if (!hasSavedPage) orderDefaults(entries, fields, currentPage);
           cached[currentPage.id] = entries;
           cachedGroups[currentPage.id] = groups;
-          renderGroups();
+          if (savedPage.nativeDefault) nativeBaselines[currentPage.id] = JSON.stringify(cachedPageConfig(currentPage.id));
           render();
           $status.text(importedPending ? "Configuration imported. Review it and save to apply the changes." :
-            "Select fields to include. Unselected fields are not changed.");
+            resetPending ? "Configuration reset. Save to apply the changes." :
+            "Native fields are always included. Add or remove registered fields as needed.");
           importedPending = false;
+          resetPending = false;
           ready();
         } catch (error) { fail(error.message); }
       });
   }
 
-  $j("#iisd-generic-add-group").on("click", function () {
-    var label = ($newGroup.val() || "").trim();
+  $addGroup.on("click", function () {
+    var answer = window.prompt("Enter a name for the new group:");
+    if (answer === null) return;
+    var label = answer.trim();
     if (!label) { $status.text("Enter a group label."); return; }
+    if (label.length > 80) { $status.text("Group names must be 80 characters or fewer."); return; }
     var base = "group-" + Date.now();
     var id = base;
     var suffix = 1;
     while (groups.some(function (group) { return group.id === id; })) id = base + "-" + suffix++;
     groups.push({ id: id, label: label, headerMode: "new", headerRowId: "", layout: "vertical" });
-    $newGroup.val("");
-    renderGroups();
     render();
   });
 
+  $addSubmit.on("click", function () {
+    var base = "submit-" + Date.now();
+    var id = base;
+    var suffix = 1;
+    while (entries.some(function (entry) { return entry.id === id; })) id = base + "-" + suffix++;
+    entries.push({ id: id, label: "Submit button", submit: true, include: true });
+    render();
+  });
+
+  $reset.on("click", function () {
+    if (!window.confirm("Remove generic layout changes from all pages? " +
+      "All configured page changes and unsaved page edits will be discarded. " +
+      "Other customizations, PowerSchool preferences, and their unsaved edits will not be reset. Save to apply.")) return;
+    config = { version: 1, pages: {} };
+    catalog.pages.forEach(function (page) {
+      if (!page.settingsOnly) config.pages[page.id] = { fields: [], nativeDefault: true };
+    });
+    cached = Object.create(null);
+    cachedGroups = Object.create(null);
+    nativeBaselines = Object.create(null);
+    importedPending = false;
+    resetPending = true;
+    selectPage();
+  });
+
   $page.on("change", selectPage);
+  $legalEnabled.on("change", function () { legalEnabled = this.checked; render(); });
+  $contactsDisabled.on("change", function () { contactsDisabled = this.checked; render(); });
+  $actEnabled.on("change", function () { actEnabled = this.checked; });
   $form.on("submit", function (event) {
     try {
       $value.val(JSON.stringify(currentConfig()));
+      $legalValue.val(legalEnabled ? "1" : "0").prop("disabled", legalEnabled === initialLegalEnabled);
+      $contactsValue.val(contactsDisabled ? "1" : "0").prop("disabled", contactsDisabled === initialContactsDisabled);
+      $actValue.val(actEnabled ? "true" : "false").prop("disabled", actEnabled === initialActEnabled);
     } catch (error) {
       event.preventDefault();
       $status.text(error.message);
@@ -203,7 +548,9 @@ require(["jquery"], function ($j) {
 
   $export.on("click", function () {
     try {
-      var blob = new Blob([api.exportConfig(currentConfig())], { type: "application/json;charset=utf-8" });
+      var blob = new Blob([api.exportConfig(currentConfig(), { legalNameEnabled: legalEnabled,
+        disableOriginalContactTypes: contactsDisabled, districtHomeActWriting: actEnabled })],
+        { type: "application/json;charset=utf-8" });
       var url = URL.createObjectURL(blob);
       var link = document.createElement("a");
       link.href = url;
@@ -226,18 +573,27 @@ require(["jquery"], function ($j) {
     var reader = new FileReader();
     reader.onerror = function () { $status.text("Import failed: the file could not be read."); };
     reader.onload = function () {
-      var imported;
-      try { imported = api.importConfig(reader.result, catalog); }
+      var imported, preferences;
+      try {
+        imported = api.importConfig(reader.result, catalog);
+        preferences = api.importPreferences(reader.result);
+      }
       catch (error) { $status.text("Import failed: " + error.message); return; }
-      if (!window.confirm("Importing will replace all current page settings and discard unsaved changes. Continue?")) return;
+      if (!window.confirm("Importing will replace all current page settings and discard unsaved changes." +
+        (preferences ? " It will also change the displayed PowerSchool preferences when saved." : "") + " Continue?")) return;
       var pageIds = Object.keys(imported.pages);
       var index = 0;
       $page.prop("disabled", true);
       $save.prop("disabled", true);
       $export.prop("disabled", true);
       $import.prop("disabled", true);
-      $groupEditor.prop("disabled", true);
+      $reset.prop("disabled", true);
+      $addGroup.prop("disabled", true);
+      $addSubmit.prop("disabled", true);
+      $studentPreferences.prop("disabled", true);
+      $districtPreferences.prop("disabled", true);
       $body.find(":input").prop("disabled", true);
+      $available.find(":input").prop("disabled", true);
       $status.text("Checking imported pages and registrations...");
       function reject(message) {
         $page.prop("disabled", false);
@@ -247,9 +603,19 @@ require(["jquery"], function ($j) {
       }
       function next() {
         if (index === pageIds.length) {
+          includeNativeFields(imported, catalog.pages);
           config = imported;
           cached = Object.create(null);
           cachedGroups = Object.create(null);
+          nativeBaselines = Object.create(null);
+          if (preferences) {
+            legalEnabled = preferences.legalNameEnabled;
+            contactsDisabled = preferences.disableOriginalContactTypes;
+            if (typeof preferences.districtHomeActWriting === "boolean") actEnabled = preferences.districtHomeActWriting;
+            $legalEnabled.prop("checked", legalEnabled);
+            $contactsDisabled.prop("checked", contactsDisabled);
+            $actEnabled.prop("checked", actEnabled);
+          }
           importedPending = true;
           $page.prop("disabled", false);
           selectPage();
@@ -264,8 +630,13 @@ require(["jquery"], function ($j) {
             try {
               var fields = api.fieldsForPage(page, manifests);
               imported.pages[pageId].fields.forEach(function (item) {
+                if (item.type === "submit") return;
                 var match = fields.filter(function (field) { return field.id === item.id; })[0];
                 if (!match) throw new Error(page.label + ": field is unavailable: " + item.id);
+                if (item.rowId && (match.source !== "native" || match.rowIds.length < 2 ||
+                  match.rowIds.indexOf(item.rowId) === -1)) {
+                  throw new Error(page.label + ": field row is unavailable: " + item.rowId);
+                }
                 if (match.unsupported) throw new Error(page.label + ": " + match.label + ": " + match.unsupported);
                 if (match.providerGroup && item.groupId) {
                   throw new Error(page.label + ": provider group fields cannot join another group: " + match.label);
@@ -280,7 +651,22 @@ require(["jquery"], function ($j) {
     reader.readAsText(file, "UTF-8");
   });
 
-  try { config = api.parseConfig(($value.val() || "").trim()); }
+  function readPreference(selector, defaultValue) {
+    var value = ($j(selector).val() || "").trim().toLowerCase();
+    if (value === "") return !!defaultValue;
+    if (value === "0" || value === "false") return false;
+    if (value === "1" || value === "true") return true;
+    throw new Error("Invalid PowerSchool preference value for " + selector + ".");
+  }
+  try {
+    config = api.parseConfig(($value.val() || "").trim());
+    legalEnabled = initialLegalEnabled = readPreference("#iisd-generic-legal-current");
+    contactsDisabled = initialContactsDisabled = readPreference("#iisd-generic-contacts-current");
+    actEnabled = initialActEnabled = readPreference("#iisd-generic-act-current", true);
+    $legalEnabled.prop("checked", legalEnabled);
+    $contactsDisabled.prop("checked", contactsDisabled);
+    $actEnabled.prop("checked", actEnabled);
+  }
   catch (error) { fail("Cannot load saved configuration: " + error.message); return; }
   $j.ajax({ url: "/admin/iisd_generic_poc/generic-page-catalog.json", dataType: "json", cache: false })
     .done(function (data) {
@@ -288,6 +674,7 @@ require(["jquery"], function ($j) {
         api.validateCatalog(data);
         if (!data.pages.length) throw new Error("Page catalog is empty.");
         catalog = data;
+        includeNativeFields(config, catalog.pages);
         catalog.pages.forEach(function (page) { $page.append($j("<option>").val(page.id).text(page.label)); });
         selectPage();
       } catch (error) { fail(error.message); }

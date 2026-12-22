@@ -6,24 +6,44 @@
       "label": "Student Demographics (proof of concept)",
       "path": "/admin/students/generaldemographics.html",
       "anchorRowId": "generalDemoPageTRLastFirst",
+      "defaultGroups": [
+        { "id": "group-homeaddress", "label": "Home Address", "headerMode": "existing", "layout": "vertical" },
+        { "id": "group-mailingaddress", "label": "Mailing Address - Copy From Home Address", "headerMode": "existing", "layout": "vertical" },
+        { "id": "group-phonenumbewrs", "label": "Phone Numbers", "headerMode": "existing", "layout": "vertical" },
+        { "id": "group-ethnicity", "label": "Federal Ethnicity and Race", "headerMode": "existing", "layout": "vertical" },
+        { "id": "group-oldguardianship", "label": "Legacy Guardianship", "headerMode": "new", "layout": "vertical" },
+        { "id": "group-ethnic-codes", "label": "Ethnic Codes", "headerMode": "existingId", "headerRowId": "tr-headerrow-ethniccodes", "layout": "vertical" }
+      ],
+      "defaultSubmitAfter": "dob",
+      "defaultRegistered": [
+        { "id": "iisd.student.home_room", "mode": "readWrite", "before": "OldGuardianship" },
+        { "id": "iisd.student.school_email", "mode": "hidden" },
+        { "id": "iisd.student.personal_email", "mode": "hidden" },
+        { "id": "iisd.student.ethnic_indian", "mode": "hidden", "groupId": "group-ethnic-codes" },
+        { "id": "iisd.student.ethnic_asian", "mode": "hidden", "groupId": "group-ethnic-codes" },
+        { "id": "iisd.student.ethnic_black", "mode": "hidden", "groupId": "group-ethnic-codes" },
+        { "id": "iisd.student.ethnic_pacific", "mode": "hidden", "groupId": "group-ethnic-codes" },
+        { "id": "iisd.student.ethnic_white", "mode": "hidden", "groupId": "group-ethnic-codes" },
+        { "id": "iisd.student.ethnic_hispanic", "mode": "hidden", "groupId": "group-ethnic-codes" }
+      ],
       "fields": [
-        { "id": "Name", "label": "Last, First name", "rowIds": ["generalDemoPageTRLastFirst"] },
-        { "id": "LegalName", "label": "Legal Name", "controlId": "legalLastName" },
-        { "id": "HomeAddress", "label": "Home Address", "rowIds": ["generalDemoPageTRStreetApt", "generalDemoPageTRCityStateZip", "generalDemoPageTRGeoCode"] },
-        { "id": "MailingAddress", "label": "Mailing Address - Copy From Home Address", "rowIds": ["generalDemoPageTRMailingStreetApt", "generalDemoPageTRMailingCityStateZip", "generalDemoPageTRMailingGeoCode"] },
-        { "id": "PhoneNumbers", "label": "Phone Numbers", "rowIds": ["generalDemoPageTRHomePhone", "generalDemoPageTRMobilePhone"] },
-        { "id": "Age", "label": "Age", "rowIds": ["generalDemoPageTRAge"] },
-        { "id": "AggMembership", "label": "Aggregate days of membership (YTD)", "rowIds": ["generalDemoPageTRAGGMemDays"] },
-        { "id": "Neighborhood", "label": "Area/Neighborhood", "rowIds": ["generalDemoPageTRArea"] },
-        { "id": "dob", "label": "DOB", "rowIds": ["generalDemoPageTRDOB"] },
-        { "id": "Ethnicity", "label": "Federal Ethnicity and Race", "rowIds": ["generalDemoPageTREthnicity", "generalDemoPageTRRace", "generalDemoPageTRSchedEthnicity"] },
-        { "id": "gender", "label": "Gender", "rowIds": ["generalDemoPageTRGender"] },
-        { "id": "GradeLevel", "label": "Grade Level", "rowIds": ["generalDemoPageTRGradeLevel"] },
-        { "id": "GradYear", "label": "Graduation Year", "rowIds": ["generalDemoPageTRGradYear"] },
-        { "id": "PreviousStudentId", "label": "Previous Student ID", "rowIds": ["generalDemoPageTRPreviousStudentId"] },
-        { "id": "ssn", "label": "Social Security number", "rowIds": ["generalDemoPageTRSSN"] },
-        { "id": "StudentNumber", "label": "Student Number", "rowIds": ["generalDemoPageTRStudentNumber"] },
-        { "id": "OldGuardianship", "label": "Legacy Guardianship", "rowIds": ["generalDemoPageTRFather", "generalDemoPageTRFatherDayPhone", "generalDemoPageTRFatherEmployer", "generalDemoPageTRFatherHomePhone", "generalDemoPageTRMother", "generalDemoPageTRMotherDayPhone", "generalDemoPageTRMotherEmployer", "generalDemoPageTRMotherHomePhone", "generalDemoPageTRGuardianship", "generalDemoPageTRGuardianEmail"] }
+        { "id": "Name", "label": "Last, First name", "rowIds": ["generalDemoPageTRLastFirst"], "validationKey": "students.last_name" },
+        { "id": "LegalName", "label": "Legal Name", "controlId": "legalLastName", "optional": true },
+        { "id": "HomeAddress", "label": "Home Address", "rowIds": ["generalDemoPageTRStreetApt", "generalDemoPageTRCityStateZip", "generalDemoPageTRGeoCode"], "rowLabels": ["Home Street / Apartment", "Home City / State / ZIP", "Home Geocode"], "fallbackRowId": "generalDemoPageTRStreetApt", "fallbackControlId": "homeAddressSelect", "validationKey": "students.street", "defaultGroupId": "group-homeaddress" },
+        { "id": "MailingAddress", "label": "Mailing Address - Copy From Home Address", "rowIds": ["generalDemoPageTRMailingStreetApt", "generalDemoPageTRMailingCityStateZip", "generalDemoPageTRMailingGeoCode"], "rowLabels": ["Mailing Street / Apartment", "Mailing City / State / ZIP", "Mailing Geocode"], "fallbackRowId": "generalDemoPageTRMailingStreetApt", "fallbackControlId": "mailingAddressSelect", "validationKey": "students.mailing_street", "defaultGroupId": "group-mailingaddress" },
+        { "id": "PhoneNumbers", "label": "Phone Numbers", "rowIds": ["generalDemoPageTRHomePhone", "generalDemoPageTRMobilePhone"], "rowLabels": ["Home Phone", "Mobile Phone"], "fallbackRowId": "generalDemoPageTRHomePhone", "fallbackControlId": "phoneNumbersSelect", "validationKey": "students.home_phone", "defaultGroupId": "group-phonenumbewrs" },
+        { "id": "Age", "label": "Age", "rowIds": ["generalDemoPageTRAge"], "validationKey": "students.age" },
+        { "id": "AggMembership", "label": "Aggregate days of membership (YTD)", "rowIds": ["generalDemoPageTRAGGMemDays"], "validationKey": "students.aggmembership" },
+        { "id": "Neighborhood", "label": "Area/Neighborhood", "rowIds": ["generalDemoPageTRArea"], "validationKey": "students.studentcorefields.area", "defaultGroupId": "group-homeaddress" },
+        { "id": "dob", "label": "DOB", "rowIds": ["generalDemoPageTRDOB"], "validationKey": "students.dob" },
+        { "id": "Ethnicity", "label": "Federal Ethnicity and Race", "rowIds": ["generalDemoPageTREthnicity", "generalDemoPageTRRace", "generalDemoPageTRSchedEthnicity"], "rowLabels": ["Ethnicity", "Race", "Scheduling/Reporting Ethnicity"], "fallbackRowId": "generalDemoPageTREthnicity", "fallbackControlId": "ethnicitySelect", "validationKey": "students.ethnicity", "defaultGroupId": "group-ethnicity" },
+        { "id": "gender", "label": "Gender", "rowIds": ["generalDemoPageTRGender"], "validationKey": "students.gender" },
+        { "id": "GradeLevel", "label": "Grade Level", "rowIds": ["generalDemoPageTRGradeLevel"], "validationKey": "students.grade_level" },
+        { "id": "GradYear", "label": "Graduation Year", "rowIds": ["generalDemoPageTRGradYear"], "validationKey": "students.studentcorefields.graduation_year" },
+        { "id": "PreviousStudentId", "label": "Previous Student ID", "rowIds": ["generalDemoPageTRPreviousStudentId"], "validationKey": "students.studentcorefields.prevstudentid" },
+        { "id": "ssn", "label": "Social Security number", "rowIds": ["generalDemoPageTRSSN"], "validationKey": "students.ssn" },
+        { "id": "StudentNumber", "label": "Student Number", "rowIds": ["generalDemoPageTRStudentNumber"], "validationKey": "students.student_number" },
+        { "id": "OldGuardianship", "label": "Legacy Guardianship", "rowIds": ["generalDemoPageTRGuardianEmail", "generalDemoPageTRGuardianship", "generalDemoPageTRFather", "generalDemoPageTRFatherDayPhone", "generalDemoPageTRFatherEmployer", "generalDemoPageTRFatherHomePhone", "generalDemoPageTRMother", "generalDemoPageTRMotherDayPhone", "generalDemoPageTRMotherEmployer", "generalDemoPageTRMotherHomePhone"], "rowLabels": ["Guardian Email", "Guardianship", "Father", "Father's Day Phone", "Father's Employer", "Father's Home Phone", "Mother", "Mother's Day Phone", "Mother's Employer", "Mother's Home Phone"], "optional": true, "fallbackRowId": "generalDemoPageTRGuardianship", "fallbackControlId": "guardianshipSelect", "validationKey": "students.studentcorefields.guardianship", "defaultGroupId": "group-oldguardianship" }
       ]
     },
     {
@@ -31,6 +51,9 @@
       "label": "Student Current Enrollment (proof of concept)",
       "path": "/admin/students/edittransfer1.html",
       "anchorControlId": "fieldEntryDate",
+      "defaultGroups": [
+        { "id": "group-transfer-district", "label": "Gaining or Loosing District", "headerMode": "district", "layout": "vertical" }
+      ],
       "fields": [
         { "id": "EntryDate", "label": "Entry Date", "controlId": "fieldEntryDate" },
         { "id": "EntryCode", "label": "Entry Code", "controlId": "selectEntryCode" },
@@ -42,10 +65,10 @@
         { "id": "GradeLevel", "label": "Grade Level", "controlId": "selectGradeLevel" },
         { "id": "Track", "label": "Track", "controlId": "selectTrack" },
         { "id": "DistrictOfResidence", "label": "District of Residence", "controlId": "selectDistOfResidence" },
-        { "id": "ApprovalStatus", "label": "Approval Status", "controlId": "approvalStatus" },
-        { "id": "ApprovedBy", "label": "Approved By", "controlId": "approvedBy" },
-        { "id": "ApprovalDate", "label": "Approval Date", "controlId": "approvalDate" },
-        { "id": "ApprovalTime", "label": "Approval Time", "controlId": "approvalStartTime" }
+        { "id": "ApprovalStatus", "label": "Approval Status", "controlId": "approvalStatus", "optional": true, "defaultGroupId": "group-transfer-district" },
+        { "id": "ApprovedBy", "label": "Approved By", "controlId": "approvedBy", "optional": true, "defaultGroupId": "group-transfer-district" },
+        { "id": "ApprovalDate", "label": "Approval Date", "controlId": "approvalDate", "optional": true, "defaultGroupId": "group-transfer-district" },
+        { "id": "ApprovalTime", "label": "Approval Time", "controlId": "approvalStartTime", "optional": true, "defaultGroupId": "group-transfer-district" }
       ]
     },
     {
@@ -65,6 +88,13 @@
         { "id": "MedicalAlertText", "label": "Medical Alert Text", "rowIds": ["emergencyPageTRMedicalAlertText"] },
         { "id": "MedicalAlertExpires", "label": "Medical Alert Expires", "rowIds": ["emergencyPageTRMedicalAlertExpires"] }
       ]
+    },
+    {
+      "id": "student-district-home",
+      "label": "Student District Home",
+      "path": "/admin/students/district/home.html",
+      "settingsOnly": true,
+      "fields": []
     }
   ]
 }

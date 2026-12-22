@@ -16,13 +16,33 @@ window.IISDGenericPages = (function () {
         typeof page.label !== "string" || !page.label.trim() ||
         typeof page.path !== "string" || !/^\/[A-Za-z0-9_/-]+\.html$/.test(page.path) ||
         page.path.indexOf("//") !== -1 || paths[page.path] ||
-        !((typeof page.anchorRowId === "string" && rowPattern.test(page.anchorRowId) &&
+        (typeof page.settingsOnly !== "undefined" && typeof page.settingsOnly !== "boolean") ||
+        !(page.settingsOnly === true
+          ? typeof page.anchorRowId === "undefined" && typeof page.anchorControlId === "undefined" &&
+            Array.isArray(page.fields) && page.fields.length === 0
+          : ((typeof page.anchorRowId === "string" && rowPattern.test(page.anchorRowId) &&
           typeof page.anchorControlId === "undefined") ||
           (typeof page.anchorControlId === "string" && rowPattern.test(page.anchorControlId) &&
-            typeof page.anchorRowId === "undefined")) ||
+            typeof page.anchorRowId === "undefined"))) ||
         !Array.isArray(page.fields)) throw new Error("Invalid or duplicate page catalog entry.");
       pages[page.id] = true;
       paths[page.path] = true;
+      if (typeof page.defaultGroups !== "undefined" && !Array.isArray(page.defaultGroups)) {
+        throw new Error("Invalid default groups on " + page.id + ".");
+      }
+      var defaultGroups = Object.create(null);
+      (page.defaultGroups || []).forEach(function (group) {
+        if (!group || typeof group.id !== "string" || !idPattern.test(group.id) || defaultGroups[group.id] ||
+          typeof group.label !== "string" || !group.label.trim() || group.label.length > 80 ||
+          ["new", "existing", "existingId", "district"].indexOf(group.headerMode) === -1 ||
+          (group.headerMode === "district" && page.id !== "student-edittransfer1") ||
+          (group.headerMode === "existingId" &&
+            (typeof group.headerRowId !== "string" || !rowPattern.test(group.headerRowId))) ||
+          ["vertical", "horizontal"].indexOf(group.layout) === -1) {
+          throw new Error("Invalid default group on " + page.id + ".");
+        }
+        defaultGroups[group.id] = true;
+      });
       var fields = Object.create(null);
       page.fields.forEach(function (field) {
         var validRows = Array.isArray(field && field.rowIds) && field.rowIds.length &&
@@ -30,11 +50,41 @@ window.IISDGenericPages = (function () {
         var validControl = field && typeof field.controlId === "string" && rowPattern.test(field.controlId);
         if (!field || typeof field.id !== "string" || !idPattern.test(field.id) || fields[field.id] ||
           typeof field.label !== "string" || !field.label.trim() ||
+          (typeof field.optional !== "undefined" && typeof field.optional !== "boolean") ||
+          (typeof field.fallbackControlId !== "undefined" &&
+            (typeof field.fallbackControlId !== "string" || !rowPattern.test(field.fallbackControlId) || !validRows)) ||
+          (typeof field.validationKey !== "undefined" &&
+            (typeof field.validationKey !== "string" || !idPattern.test(field.validationKey))) ||
+          (typeof field.rowLabels !== "undefined" &&
+            (!validRows || !Array.isArray(field.rowLabels) || field.rowLabels.length !== field.rowIds.length ||
+              field.rowLabels.some(function (label) { return typeof label !== "string" || !label.trim(); }))) ||
+          (typeof field.fallbackRowId !== "undefined" &&
+            (!validRows || field.rowIds.length < 2 || field.rowIds.indexOf(field.fallbackRowId) === -1 ||
+              (!field.fallbackControlId && !field.validationKey))) ||
+          (typeof field.defaultGroupId !== "undefined" &&
+            (typeof field.defaultGroupId !== "string" || !defaultGroups[field.defaultGroupId])) ||
           !((validRows && typeof field.controlId === "undefined") ||
             (validControl && typeof field.rowIds === "undefined"))) {
           throw new Error("Invalid or duplicate field on " + page.id + ".");
         }
         fields[field.id] = true;
+      });
+      if (typeof page.defaultSubmitAfter !== "undefined" &&
+        (typeof page.defaultSubmitAfter !== "string" || !fields[page.defaultSubmitAfter])) {
+        throw new Error("Invalid default Submit position on " + page.id + ".");
+      }
+      if (typeof page.defaultRegistered !== "undefined" && !Array.isArray(page.defaultRegistered)) {
+        throw new Error("Invalid registered defaults on " + page.id + ".");
+      }
+      var registeredDefaults = Object.create(null);
+      (page.defaultRegistered || []).forEach(function (item) {
+        if (!item || typeof item.id !== "string" || !idPattern.test(item.id) || fields[item.id] ||
+          registeredDefaults[item.id] || ["readWrite", "readOnly", "hidden"].indexOf(item.mode) === -1 ||
+          (typeof item.groupId !== "undefined" && !defaultGroups[item.groupId]) ||
+          (typeof item.before !== "undefined" && !fields[item.before])) {
+          throw new Error("Invalid registered default on " + page.id + ".");
+        }
+        registeredDefaults[item.id] = true;
       });
     });
   }
@@ -42,7 +92,10 @@ window.IISDGenericPages = (function () {
   function fieldsForPage(page, manifests) {
     var fields = page.fields.map(function (field) {
       return { id: field.id, label: field.label, rowIds: field.rowIds ? field.rowIds.slice() : [],
-        controlId: field.controlId, source: "native" };
+        controlId: field.controlId, optional: field.optional === true, fallbackControlId: field.fallbackControlId,
+        validationKey: field.validationKey, fallbackRowId: field.fallbackRowId,
+        rowLabels: field.rowLabels ? field.rowLabels.slice() : null,
+        defaultGroupId: field.defaultGroupId, source: "native" };
     });
     var ids = Object.create(null);
     var providerIds = Object.create(null);
@@ -73,16 +126,26 @@ window.IISDGenericPages = (function () {
         var grouped = providerGroups.filter(function (group) {
           return group.members.some(function (member) { return member.id === field.id; });
         })[0];
-        var options = (entry.data.codeSets || []).some(function (option) {
+        var options = (entry.data.codeSets || []).filter(function (option) {
           return option.page === page.id && option.source === field.source &&
             option.field.toLowerCase() === field.field.toLowerCase() &&
             (field.source !== "extension" || option.table.toLowerCase() === field.table.toLowerCase());
         });
+        if (options.length > 1) throw new Error("Duplicate option sources for " + field.label + ".");
         fields.push({ id: field.id, label: field.label, rowIds: [field.rows[page.id]], source: "registered",
           kind: field.source,
           providerGroup: grouped,
-          unsupported: options ? "Registered option sources are not supported." : "" });
+          optionSource: options[0] });
       });
+    });
+    (page.defaultRegistered || []).forEach(function (item) {
+      var field = fields.filter(function (candidate) { return candidate.id === item.id && candidate.source === "registered"; })[0];
+      if (field) {
+        field.defaultIncluded = true;
+        field.defaultMode = item.mode;
+        field.defaultGroupId = field.providerGroup ? "" : item.groupId;
+        field.defaultBefore = item.before;
+      }
     });
     return fields;
   }
@@ -95,11 +158,20 @@ window.IISDGenericPages = (function () {
       var page = config.pages[pageId];
       if (!idPattern.test(pageId) || !page || !Array.isArray(page.fields)) throw new Error("Invalid page configuration.");
       if (typeof page.groups !== "undefined" && !Array.isArray(page.groups)) throw new Error("Invalid groups.");
+      if (typeof page.knownDefaultGroups !== "undefined" &&
+        (!Array.isArray(page.knownDefaultGroups) || page.knownDefaultGroups.some(function (id, index, ids) {
+          return typeof id !== "string" || !idPattern.test(id) || ids.indexOf(id) !== index;
+        }))) throw new Error("Invalid known default groups.");
+      if (typeof page.nativeDefault !== "undefined" &&
+        (page.nativeDefault !== true || page.fields.length || (page.groups || []).length)) {
+        throw new Error("Invalid native default page configuration.");
+      }
       var groups = Object.create(null);
       (page.groups || []).forEach(function (group) {
         if (!group || typeof group.id !== "string" || !idPattern.test(group.id) || groups[group.id] ||
           typeof group.label !== "string" || !group.label.trim() || group.label.length > 80 ||
-          ["new", "existing", "existingId"].indexOf(group.headerMode) === -1 ||
+          ["new", "existing", "existingId", "district"].indexOf(group.headerMode) === -1 ||
+          (group.headerMode === "district" && pageId !== "student-edittransfer1") ||
           ["vertical", "horizontal"].indexOf(group.layout) === -1 ||
           (group.headerMode === "existingId" &&
             (typeof group.headerRowId !== "string" || !rowPattern.test(group.headerRowId)))) {
@@ -109,36 +181,87 @@ window.IISDGenericPages = (function () {
       });
       var ids = Object.create(null);
       page.fields.forEach(function (field) {
-        if (!field || typeof field.id !== "string" || !idPattern.test(field.id) || ids[field.id] ||
+        if (field && field.type === "submit") {
+          if (typeof field.id !== "string" || !/^submit-[A-Za-z0-9_-]{1,70}$/.test(field.id) || ids[field.id] ||
+            typeof field.mode !== "undefined" || typeof field.rowClass !== "undefined" ||
+            typeof field.groupId !== "undefined" || typeof field.allowFreeForm !== "undefined") {
+            throw new Error("Invalid or duplicate submit button.");
+          }
+          ids[field.id] = true;
+          return;
+        }
+        var existing = field && ids[field.id];
+        var rowId = field && field.rowId;
+        if (!field || typeof field.id !== "string" || !idPattern.test(field.id) ||
+          (typeof rowId !== "undefined" && (typeof rowId !== "string" || !rowPattern.test(rowId))) ||
+          existing === true || (existing && (!rowId || existing[rowId])) ||
+          typeof field.type !== "undefined" ||
           ["readWrite", "readOnly", "hidden"].indexOf(field.mode) === -1 ||
           typeof field.rowClass !== "string" || !classPattern.test(field.rowClass) ||
+          (typeof field.allowFreeForm !== "undefined" && typeof field.allowFreeForm !== "boolean") ||
           (typeof field.groupId !== "undefined" &&
             (typeof field.groupId !== "string" || (field.groupId !== "" && !groups[field.groupId])))) {
           throw new Error("Invalid or duplicate configured field.");
         }
-        ids[field.id] = true;
+        if (rowId) {
+          if (!existing) ids[field.id] = Object.create(null);
+          ids[field.id][rowId] = true;
+        } else {
+          ids[field.id] = true;
+        }
       });
     });
     return config;
   }
 
-  function exportConfig(config) {
+  function validatePreferences(preferences) {
+    if (!preferences || typeof preferences !== "object" || Array.isArray(preferences) ||
+      typeof preferences.legalNameEnabled !== "boolean" ||
+      typeof preferences.disableOriginalContactTypes !== "boolean" ||
+      (typeof preferences.districtHomeActWriting !== "undefined" &&
+        typeof preferences.districtHomeActWriting !== "boolean")) {
+      throw new Error("Invalid PowerSchool preferences in configuration export.");
+    }
+    var result = { legalNameEnabled: preferences.legalNameEnabled,
+      disableOriginalContactTypes: preferences.disableOriginalContactTypes };
+    if (typeof preferences.districtHomeActWriting !== "undefined") {
+      result.districtHomeActWriting = preferences.districtHomeActWriting;
+    }
+    return result;
+  }
+
+  function exportConfig(config, preferences) {
     var valid = parseConfig(JSON.stringify(config));
     valid.iisdExport = { type: "generic-pages", version: 1 };
+    if (typeof preferences !== "undefined") valid.iisdExport.powerSchoolPreferences = validatePreferences(preferences);
     return JSON.stringify(valid, null, 2) + "\n";
   }
 
-  function importConfig(value, catalog) {
+  function importEnvelope(value) {
     var imported = JSON.parse(value);
     if (!imported || !imported.iisdExport || imported.iisdExport.type !== "generic-pages" ||
       imported.iisdExport.version !== 1) throw new Error("Not a supported generic-page configuration export.");
+    return imported;
+  }
+
+  function importConfig(value, catalog) {
+    var imported = importEnvelope(value);
     var config = parseConfig(JSON.stringify({ version: imported.version, pages: imported.pages }));
     Object.keys(config.pages).forEach(function (pageId) {
-      if (!catalog.pages.some(function (page) { return page.id === pageId; })) {
+      var page = catalog.pages.filter(function (candidate) { return candidate.id === pageId; })[0];
+      if (!page) {
         throw new Error("The imported page is not in the catalog: " + pageId);
+      }
+      if (page.settingsOnly && (config.pages[pageId].fields.length || (config.pages[pageId].groups || []).length)) {
+        throw new Error("The imported settings-only page cannot contain fields or groups: " + pageId);
       }
     });
     return config;
+  }
+
+  function importPreferences(value) {
+    var preferences = importEnvelope(value).iisdExport.powerSchoolPreferences;
+    return typeof preferences === "undefined" ? null : validatePreferences(preferences);
   }
 
   function apply($j, page, fields, config) {
@@ -197,23 +320,36 @@ window.IISDGenericPages = (function () {
       return providerStates[group.id];
     }
     var resolved = config.fields.map(function (item) {
+      if (item.type === "submit") return { item: item, submit: true, rows: [] };
       var field = byId[item.id];
       if (!field) throw new Error("Configured field is unavailable: " + item.id);
+      if (item.rowId) {
+        if (field.source !== "native" || !field.rowIds || field.rowIds.length < 2 ||
+          field.rowIds.indexOf(item.rowId) === -1) throw new Error("Configured field row is unavailable: " + item.rowId);
+        field = { id: field.id, label: field.label, source: field.source,
+          rowIds: [item.rowId], optional: true,
+          otherRowIds: field.rowIds.filter(function (rowId) { return rowId !== item.rowId; }),
+          fallbackControlId: field.fallbackRowId === item.rowId ? field.fallbackControlId : undefined,
+          validationKey: field.fallbackRowId === item.rowId ? field.validationKey : undefined };
+      }
       if (field.unsupported) throw new Error(field.label + ": " + field.unsupported);
       if (field.providerGroup) {
         if (item.groupId) throw new Error("Provider group fields cannot join another group: " + field.label);
         var provider = resolveProvider(field.providerGroup);
-        var entry = { item: item, rows: [provider.members[field.id]], provider: provider };
+        var entry = { item: item, field: field, rows: [provider.members[field.id]], provider: provider };
         provider.selected.push(entry);
         return entry;
       }
-      var identifiers = field.controlId ? [field.controlId] : field.rowIds;
-      var rows = identifiers.map(function (id) {
-        var matches = $j("[id]").filter(function () { return this.id === id; });
-        var $row = field.controlId ? matches.closest("tr") : matches.filter("tr");
-        if (matches.length !== 1 || $row.length !== 1) {
-          throw new Error("Missing, duplicate, or shared row: " + id);
-        }
+      var identifiers = (field.controlId ? [field.controlId] : field.rowIds).map(function (id) {
+        return { id: id, control: !!field.controlId, fallback: false };
+      });
+      if (field.fallbackControlId) identifiers.push({ id: field.fallbackControlId, control: true, fallback: true });
+      var rows = [];
+      function isOtherCompositeRow($row) {
+        return field.otherRowIds && field.otherRowIds.indexOf($row.attr("id")) !== -1;
+      }
+      function acceptRow($row, id, fallback) {
+        if (fallback && rows.some(function (row) { return row[0] === $row[0]; })) return;
         var template = field.source === "registered" && $row.closest("table.iisd-extension-templates").length;
         if (template) {
           var $named = $row.find("input[name], select[name], textarea[name]");
@@ -251,9 +387,51 @@ window.IISDGenericPages = (function () {
           });
         }
         claimedRows.push($row[0]);
-        return $row;
+        rows.push($row);
+      }
+      identifiers.forEach(function (identifier) {
+        if (identifier.fallback && item.rowId && rows.length) return;
+        var matches = $j("[id]").filter(function () { return this.id === identifier.id; });
+        if (!matches.length && (field.optional || identifier.fallback || field.fallbackControlId || field.validationKey)) return;
+        var $row = identifier.control ? matches.closest("tr") : matches.filter("tr");
+        if (matches.length !== 1 || $row.length !== 1) {
+          throw new Error("Missing, duplicate, or shared row: " + identifier.id);
+        }
+        if (identifier.fallback && ((item.groupId || item.rowId) &&
+          /(?:^|\s)headerrow(?:\s|$)/i.test($row.attr("class") || "") || isOtherCompositeRow($row))) return;
+        acceptRow($row, identifier.id, identifier.fallback);
       });
-      return { item: item, rows: rows };
+      if (!rows.length && field.validationKey) {
+        var fallbackRows = [];
+        $anchor.closest("form").find("input, select, textarea").each(function () {
+          var $control = $j(this);
+          if ($control.closest("table.iisd-extension-templates").length) return;
+          var key = "";
+          var data = $control.attr("data-validation");
+          if (data) {
+            try { key = JSON.parse(data).key || ""; }
+            catch (error) { console.warn("IISD Generic Pages: invalid field validation metadata.", error); }
+          }
+          if ($control.attr("name") !== field.id && $control.attr("id") !== field.id &&
+            key !== field.validationKey) return;
+          var $row = $control.closest("tr");
+          if (isOtherCompositeRow($row) || (item.rowId &&
+            /(?:^|\s)headerrow(?:\s|$)/i.test($row.attr("class") || ""))) return;
+          if ($row.length && !fallbackRows.some(function (row) { return row[0] === $row[0]; })) fallbackRows.push($row);
+        });
+        if (fallbackRows.length > 1) throw new Error("Ambiguous fallback row: " + field.id);
+        if (fallbackRows.length === 1) acceptRow(fallbackRows[0], field.id, true);
+      }
+      if (!rows.length && !field.optional) throw new Error("Missing row: " + field.id);
+      return rows.length ? { item: item, field: field, rows: rows } : null;
+    }).filter(function (entry) { return entry !== null; });
+
+    config.fields.forEach(function (item) {
+      if (!item.rowId) return;
+      var field = byId[item.id];
+      if (!field.optional && !resolved.some(function (entry) { return entry.item.id === item.id; })) {
+        throw new Error("Missing row: " + field.id);
+      }
     });
 
     var lockedRadios = [];
@@ -282,6 +460,13 @@ window.IISDGenericPages = (function () {
       radioSnapshots[radio.name].push({ element: radio, checked: radio.checked });
     });
 
+    resolved.forEach(function (entry) {
+      if (!entry.submit && entry.field.optionSource &&
+        (entry.rows.length !== 1 || entry.rows[0].find("input, select, textarea").length !== 1)) {
+        throw new Error("Option source requires exactly one control: " + entry.field.label);
+      }
+    });
+
     var groupStates = Object.create(null);
     var claimedHeaders = [];
     (config.groups || []).forEach(function (group) {
@@ -298,8 +483,17 @@ window.IISDGenericPages = (function () {
             $j(this).text().replace(/\s+/g, " ").trim() === group.label;
         });
         if ($header.length !== 1) throw new Error("Group header not found or ambiguous: " + group.label);
+      } else if (group.headerMode === "district") {
+        if (page.id !== "student-edittransfer1") throw new Error("District header is unavailable on this page.");
+        $header = $body.children("tr").filter(function () {
+          return /(?:^|\s)headerrow(?:\s|$)/i.test($j(this).attr("class") || "") &&
+            /\b(?:gaining|losing|loosing)\s+district\b/i.test($j(this).text());
+        });
+        if ($header.length !== 1) throw new Error("District group header not found or ambiguous.");
       }
-      if ($header.length && ($header.parent()[0] !== $body[0] ||
+      var templateHeader = $header.length && $header.closest("table.iisd-extension-templates").length &&
+        !$header.find("input, select, textarea, button, a").length;
+      if ($header.length && (($header.parent()[0] !== $body[0] && !templateHeader) ||
         claimedRows.indexOf($header[0]) !== -1 || claimedHeaders.indexOf($header[0]) !== -1)) {
         throw new Error("Group header is shared or belongs to a different table: " + group.label);
       }
@@ -311,8 +505,110 @@ window.IISDGenericPages = (function () {
       groupStates[group.id] = { config: group, members: members, header: $header, done: false };
     });
 
+    var $originalSubmit = $j();
+    var submitColumns = 0;
+    if (resolved.some(function (entry) { return entry.submit; })) {
+      var $form = $anchor.closest("form");
+      var $candidates = $form.find("button[name=submit], button[type=submit], button:not([type]), input[type=submit], input[type=image]")
+        .filter(function () { return this.form === $form[0]; });
+      var $footerCandidates = $candidates.filter(function () { return $j(this).closest(".button-row").length; });
+      $originalSubmit = $footerCandidates.length === 1 ? $footerCandidates : $candidates;
+      if ($originalSubmit.length !== 1) console.error("IISD Generic Pages: the original Submit button is ambiguous or missing.");
+      $body.children("tr").filter(function () {
+        return !/(?:^|\s)headerrow(?:\s|$)/i.test($j(this).attr("class") || "");
+      }).first().children("td, th").each(function () {
+        var span = parseInt($j(this).attr("colspan"), 10);
+        submitColumns += span > 0 ? span : 1;
+      });
+    }
     var marker = document.createComment("IISD generic page position");
     $anchor.before(marker);
+    function setupOptions(entry, $row) {
+      var source = entry.field.optionSource;
+      if (!source) return;
+      var $input = $row.find("input, select, textarea").first();
+      var isList = source.optionsKind === "datalist";
+      if (!$input.is("input")) {
+        var $replacement = $j("<input>").attr("type", "text");
+        Array.prototype.forEach.call($input[0].attributes, function (attribute) {
+          if (attribute.name !== "type" && attribute.name !== "value" && attribute.name !== "multiple") {
+            $replacement.attr(attribute.name, attribute.value);
+          }
+        });
+        $replacement.val($input.val() || "");
+        $input.replaceWith($replacement);
+        $input = $replacement;
+      }
+      var $source = $j("[id]").filter(function () { return this.id === source.optionsId; });
+      var $options = $source.length !== 1 ? $j() : isList ? $source.find("option") :
+        $j("<div>").html($source.val() || "").find("option");
+      var options = [];
+      $options.each(function () { var value = $j(this).val(); if (value) options.push(value); });
+      var sourceLabel = isList ? source.listLabel + " list" : source.codeType + " CodeSet";
+      if ($source.length !== 1 || !options.length) {
+        console.error("IISD Generic Pages: the " + sourceLabel + " has no available values.");
+        $input.after($j("<span>").text(" " + sourceLabel + " has no available values; contact an administrator."));
+      }
+      function validate() {
+        var value = $input.val() || "";
+        var valid = $input[0].disabled || $input[0].readOnly || entry.item.allowFreeForm === true ||
+          !value || options.indexOf(value) !== -1;
+        if ($input[0].setCustomValidity) $input[0].setCustomValidity(valid ? "" :
+          (options.length ? "Choose a value from the " + sourceLabel + "." :
+            "The " + sourceLabel + " has no available values; contact an administrator."));
+        return valid;
+      }
+      function blockInvalid(event) {
+        if (!validate()) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          if ($input[0].reportValidity) $input[0].reportValidity();
+        }
+      }
+      $input.on("input change", validate).on("blur", function () {
+        if (!validate() && $input[0].reportValidity) $input[0].reportValidity();
+      });
+      var form = $anchor.closest("form")[0];
+      form.addEventListener("submit", blockInvalid, true);
+      form.addEventListener("click", function (event) {
+        var target = event.target;
+        while (target && target !== form) {
+          var tag = (target.tagName || "").toLowerCase();
+          var type = (target.type || (tag === "button" ? "submit" : "")).toLowerCase();
+          if ((tag === "button" || tag === "input") && (type === "submit" || type === "image")) {
+            blockInvalid(event);
+            return;
+          }
+          target = target.parentNode;
+        }
+      }, true);
+      form.addEventListener("keydown", function (event) {
+        var target = event.target;
+        if ((event.key !== "Enter" && event.keyCode !== 13) || event.isComposing ||
+          !target || (target.tagName || "").toLowerCase() !== "input") return;
+        var type = (target.type || "text").toLowerCase();
+        if (["button", "submit", "reset", "checkbox", "radio", "image", "file"].indexOf(type) !== -1 ||
+          (isList && target === $input[0])) return;
+        var widget = $j(target).data("ui-autocomplete") || $j(target).data("autocomplete");
+        if (widget && widget.menu && widget.menu.active && widget.menu.active.length &&
+          widget.menu.element.is(":visible")) return;
+        blockInvalid(event);
+      }, true);
+      if (!isList && typeof $input.autocomplete === "function" &&
+        entry.item.mode !== "readOnly" && !$input[0].disabled) {
+        $input.autocomplete({
+          source: function (request, response) {
+            var term = request.term.toLowerCase();
+            response(options.filter(function (option) { return option.toLowerCase().indexOf(term) !== -1; }));
+          },
+          minLength: 0, change: validate
+        }).on("focus", function () {
+          if (!$input[0].disabled && !$input[0].readOnly && $input.val() === "") $input.autocomplete("search", "");
+        });
+      } else if (!isList && typeof $input.autocomplete !== "function") {
+        console.warn("IISD Generic Pages: jQuery UI autocomplete is unavailable; validation remains active.");
+      }
+    }
     function applyAccess(entry, $row) {
       if (entry.item.mode === "hidden") $row.hide();
       if (entry.item.mode !== "readOnly") return;
@@ -344,16 +640,54 @@ window.IISDGenericPages = (function () {
         }
       });
     }
+    function initializeProviderValues($row) {
+      if (!$row.closest("table.iisd-extension-templates").length) return;
+      $row.find("select[data-current]").each(function () {
+        var $select = $j(this);
+        var current = ($select.attr("data-current") || "").trim();
+        if (!$select.find("option").filter(function () { return $j(this).val() === current; }).length) {
+          $select.append($j("<option>").val(current).text(current));
+        }
+        $select.val(current);
+      });
+    }
     function moveEntry(entry) {
+      if (entry.submit) {
+        var $button = $j("<button>").attr("type", "button").text("Submit");
+        var $cell = $j("<td>").attr("colspan", submitColumns || 2).css("text-align", "right").append($button);
+        if ($originalSubmit.length === 1) {
+          $button.on("click", function () { $originalSubmit[0].click(); });
+          if (typeof window.MutationObserver === "function") {
+            var syncDisabled = function () { $button.prop("disabled", $originalSubmit.is(":disabled")); };
+            var observer = new window.MutationObserver(syncDisabled);
+            observer.observe($originalSubmit[0], { attributes: true, attributeFilter: ["disabled"] });
+            $originalSubmit.parents("fieldset").each(function () {
+              observer.observe(this, { attributes: true, attributeFilter: ["disabled"] });
+            });
+            syncDisabled();
+          } else {
+            $button.prop("disabled", $originalSubmit.is(":disabled"));
+          }
+        } else {
+          $button.prop("disabled", true);
+          $cell.append($j("<span>").text(" Additional Submit button unavailable; use the original Submit button."));
+        }
+        $j(marker).before($j("<tr>").addClass("iisd-generic-submit-row").append($cell));
+        return;
+      }
       if (entry.provider) {
         var provider = entry.provider;
         if (provider.done) return;
         provider.done = true;
-        Object.keys(provider.members).forEach(function (id) { provider.members[id].hide(); });
+        Object.keys(provider.members).forEach(function (id) {
+          initializeProviderValues(provider.members[id]);
+          provider.members[id].hide();
+        });
         provider.selected.forEach(function (member) {
           var $member = member.rows[0];
           $member.css("display", "inline-block");
           if (member.item.rowClass) provider.row.addClass(member.item.rowClass);
+          setupOptions(member, $member);
           applyAccess(member, $member);
           provider.content.append($member);
         });
@@ -362,8 +696,10 @@ window.IISDGenericPages = (function () {
         return;
       }
       entry.rows.forEach(function ($row) {
+        if (entry.field.source === "registered") initializeProviderValues($row);
         $j(marker).before($row);
         if (entry.item.rowClass) $row.addClass(entry.item.rowClass);
+        setupOptions(entry, $row);
         applyAccess(entry, $row);
       });
     }
@@ -386,13 +722,26 @@ window.IISDGenericPages = (function () {
       if (state.config.layout === "horizontal") {
         var $horizontal = window.IISDGroupLayout.horizontal($j, state.config, [$header], memberRows, $body);
         if ($horizontal) $header.hide();
-      } else if (state.members.every(function (member) { return member.item.mode === "hidden"; })) {
-        $header.hide();
+      } else {
+        if (state.members.every(function (member) { return member.item.mode === "hidden"; })) $header.hide();
+        var visibleRows = [$header].concat(memberRows).filter(function ($row) { return $row.css("display") !== "none"; });
+        visibleRows.forEach(function ($row, rowIndex) {
+          var $cells = $row.children("td, th");
+          $cells.first().css("padding-left", $row[0] === $header[0] ? "" : "2em");
+          $cells.each(function (cellIndex) {
+            $j(this).css({
+              "border-top": (rowIndex === 0 ? "2px" : "1px") + " solid #ccc",
+              "border-bottom": (rowIndex === visibleRows.length - 1 ? "2px" : "1px") + " solid #ccc",
+              "border-left": (cellIndex === 0 ? "2px" : "1px") + " solid #ccc",
+              "border-right": (cellIndex === $cells.length - 1 ? "2px" : "1px") + " solid #ccc"
+            });
+          });
+        });
       }
     });
     $j(marker).remove();
   }
 
   return { validateCatalog: validateCatalog, fieldsForPage: fieldsForPage, parseConfig: parseConfig,
-    exportConfig: exportConfig, importConfig: importConfig, apply: apply };
+    exportConfig: exportConfig, importConfig: importConfig, importPreferences: importPreferences, apply: apply };
 }());

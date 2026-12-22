@@ -12,7 +12,7 @@ require(["jquery"], function ($j) {
         try {
           api.validateCatalog(catalog);
           var page = catalog.pages.filter(function (item) { return item.path === window.location.pathname; })[0];
-          if (!page) return;
+          if (!page || page.settingsOnly) return;
           function cleanupTemplates() { $j("table.iisd-extension-templates").remove(); }
           if ($j("#iisd-generic-runtime-config").length !== 1) {
             cleanupTemplates();

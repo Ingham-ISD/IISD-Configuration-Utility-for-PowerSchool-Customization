@@ -29,7 +29,7 @@ function run(options) {
   }
   $j.ajax = function () {
     return { done(callback) {
-      callback({ pages: [{ id: "sample", path: "/admin/sample.html" }] });
+      callback({ pages: [{ id: "sample", path: "/admin/sample.html", settingsOnly: options.settingsOnly }] });
       return this;
     }, fail() { return this; } };
   };
@@ -60,7 +60,10 @@ function run(options) {
 test("managed pages remove unselected templates after success and when no layout is saved", () => {
   assert.deepEqual(run({}), { cleanup: 1, applied: 1, errors: [] });
   assert.deepEqual(run({ config: { version: 1, pages: {} } }), { cleanup: 1, applied: 0, errors: [] });
+  assert.deepEqual(run({ config: { version: 1, pages: { sample: { fields: [], nativeDefault: true } } } }),
+    { cleanup: 1, applied: 0, errors: [] });
   assert.deepEqual(run({ unmatched: true }), { cleanup: 0, applied: 0, errors: [] });
+  assert.deepEqual(run({ settingsOnly: true }), { cleanup: 0, applied: 0, errors: [] });
 });
 
 test("managed pages remove templates and report configuration, registration, and layout errors", () => {
