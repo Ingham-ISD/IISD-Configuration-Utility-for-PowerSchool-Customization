@@ -19,6 +19,10 @@ function run(options) {
     if (selector === "#iisd-generic-runtime-config") {
       return { length: options.missing ? 0 : 1, val: () => JSON.stringify(selected) };
     }
+    if (selector === "#iisd-generic-teacher-snapshot") {
+      return { length: options.missing ? 0 : 1, val: () => options.snapshotText ||
+        JSON.stringify(options.snapshot) };
+    }
     if (selector === "table.iisd-extension-templates") {
       return { remove() { state.cleanup += 1; } };
     }
@@ -29,13 +33,15 @@ function run(options) {
     throw new Error("Unexpected selector: " + selector);
   }
   $j.ajax = function () {
+    if (options.onAjax) options.onAjax();
     return { done(callback) {
       callback({ pages: [{ id: pageId, path: "/admin/sample.html", settingsOnly: options.settingsOnly }] });
       return this;
     }, fail() { return this; } };
   };
   const window = {
-    location: { pathname: options.unmatched ? "/other.html" : "/admin/sample.html" },
+    location: { pathname: options.teacher ? "/teachers/studentpages/demo.html" :
+      options.unmatched ? "/other.html" : "/admin/sample.html" },
     IISDGenericPages: {
       validateCatalog() {},
       registrationDefinition(page) {
@@ -47,9 +53,15 @@ function run(options) {
         return JSON.parse(value);
       },
       fieldsForPage() { return []; },
-      apply() { state.applied += 1; if (options.applyError) throw new Error("Missing row."); }
+      defaultConfigForPage() { return { fields: [{ id: "default", mode: "readOnly", rowClass: "" }] }; },
+      apply($, page, fields, layout) {
+        state.applied += 1;
+        if (options.onApply) options.onApply(layout);
+        if (options.applyError) throw new Error("Missing row.");
+      }
     },
     IISDGenericRegistrations: {
+      merge() { return options.registrationError ? ["Registration error."] : []; },
       load($, page, definition, mappings, callback) {
         if (options.onLoad) options.onLoad(page, definition);
         callback(options.registrationError ? ["Registration error."] : [], []);
@@ -62,6 +74,37 @@ function run(options) {
   });
   return state;
 }
+
+test("teacher runtime uses published metadata and read-only defaults without admin requests", () => {
+    const page = { id: "teacher-demo", section: "teacher", path: "/teachers/studentpages/demo.html" };
+    const snapshot = { version: 1, catalog: { version: 1, pages: [page] },
+      registrations: { "teacher-demo": [] }, config: { version: 1, pages: {} } };
+    let applied;
+    const state = run({ teacher: true, snapshot, onAjax() { throw new Error("Unexpected admin request"); },
+      onApply(layout) { applied = layout; } });
+    assert.equal(state.applied, 1);
+    assert.equal(state.cleanup, 1);
+    assert.equal(applied.fields[0].mode, "readOnly");
+    snapshot.config.pages["teacher-demo"] = { fields: [], nativeDefault: true };
+    run({ teacher: true, snapshot, onApply(layout) { assert.equal(layout.fields[0].id, "default"); } });
+    snapshot.config.pages["teacher-demo"] = { fields: [{ id: "saved", mode: "hidden", rowClass: "" }] };
+    run({ teacher: true, snapshot, onApply(layout) { assert.equal(layout.fields[0].mode, "hidden"); } });
+});
+
+test("teacher runtime reports missing or invalid snapshots and rejects submit buttons", () => {
+    const page = { id: "teacher-demo", section: "teacher", path: "/teachers/studentpages/demo.html" };
+    const snapshot = { version: 1, catalog: { version: 1, pages: [page] },
+      registrations: { "teacher-demo": [] }, config: { version: 1, pages: {
+        "teacher-demo": { fields: [{ id: "submit", type: "submit" }] }
+      } } };
+    [{ missing: true }, { snapshotText: "not json" }, { snapshot, registrationError: true }, { snapshot }]
+      .forEach((options) => {
+        const state = run({ teacher: true, ...options });
+        assert.equal(state.applied, 0);
+        assert.equal(state.cleanup, 1);
+        assert.equal(state.errors.length, 1);
+      });
+});
 
 test("managed pages remove unselected templates after success and when no layout is saved", () => {
   assert.deepEqual(run({}), { cleanup: 1, applied: 1, errors: [] });

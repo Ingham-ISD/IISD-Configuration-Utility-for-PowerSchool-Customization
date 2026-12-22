@@ -5,7 +5,7 @@
 	xsi:schemaLocation="http://plugin.powerschool.pearson.com plugin.xsd"
 	name="IISD Generic Page Configuration POC"
 	description="Proof of concept for shared page configuration."
-	version="0.1.10"
+	version="0.1.11"
 >
 	<autoinstall required="true">
 		<autoredeploy />

@@ -10,6 +10,7 @@ require(["jquery"], function ($j) {
   var $available = $j("#iisd-generic-available-fields");
   var $save = $j("#iisd-generic-save");
   var $value = $j("#iisd-generic-config");
+  var $teacherSnapshot = $j("#iisd-generic-teacher-snapshot");
   var $export = $j("#iisd-generic-export");
   var $import = $j("#iisd-generic-import");
   var $reset = $j("#iisd-generic-reset");
@@ -34,6 +35,7 @@ require(["jquery"], function ($j) {
     $j(this).attr("aria-expanded", String(noteExpanded));
   });
   var catalog, config, currentPage, entries, groups;
+  var teacherManifests = Object.create(null);
   var cached = Object.create(null);
   var cachedGroups = Object.create(null);
   var nativeBaselines = Object.create(null);
@@ -99,13 +101,13 @@ require(["jquery"], function ($j) {
         if (composite) {
           field.rowIds.forEach(function (rowId) {
             if (matches.some(function (item) { return item.rowId === rowId; })) return;
-            var item = { id: field.id, rowId: rowId, mode: "readWrite", rowClass: "" };
+            var item = { id: field.id, rowId: rowId, mode: page.defaultMode || "readWrite", rowClass: "" };
             if (matches.length && matches[0].groupId) item.groupId = matches[0].groupId;
             else if (defaultGroup) item.groupId = defaultGroup;
             selected.push(item);
           });
         } else if (!matches.length) {
-          var item = { id: field.id, mode: "readWrite", rowClass: "" };
+          var item = { id: field.id, mode: page.defaultMode || "readWrite", rowClass: "" };
           if (defaultGroup) item.groupId = defaultGroup;
           selected.push(item);
         }
@@ -150,7 +152,7 @@ require(["jquery"], function ($j) {
     $import.prop("disabled", false);
     $reset.prop("disabled", false);
     $addGroup.prop("disabled", !currentPage || !!currentPage.settingsOnly);
-    $addSubmit.prop("disabled", !currentPage || !!currentPage.settingsOnly);
+    $addSubmit.prop("disabled", !currentPage || !!currentPage.settingsOnly || currentPage.section === "teacher");
     $studentPreferences.prop("disabled", !currentPage);
     $districtPreferences.prop("disabled", !currentPage || !currentPage.settingsOnly);
   }
@@ -390,7 +392,8 @@ require(["jquery"], function ($j) {
   function defaultEntry(field, applyDefaults) {
     return { id: field.id, label: field.label, source: field.source, rowIds: field.rowIds,
       include: (field.source === "native" || (applyDefaults && !!field.defaultIncluded)) && !field.unsupported,
-      mode: applyDefaults ? (field.defaultMode || "readWrite") : "readWrite", rowClass: "",
+      mode: applyDefaults ? (field.defaultMode || field.newFieldMode || "readWrite") :
+        (field.newFieldMode || "readWrite"), rowClass: "",
       groupId: applyDefaults ? (field.defaultGroupId || "") : "",
       optionSource: field.optionSource, allowFreeForm: false,
       providerGroup: field.providerGroup && field.providerGroup.label, unsupported: field.unsupported };
@@ -528,14 +531,17 @@ require(["jquery"], function ($j) {
           });
           fields.forEach(function (field) {
             if (selectedIds[field.id]) return;
-            var defaults = defaultEntries(field, !hasSavedPage);
+            var defaults = defaultEntries(field, !hasSavedPage ||
+              (savedPage.nativeDefault && currentPage.section === "teacher"));
             if (field.defaultGroupId && (savedPage.nativeDefault || (hasSavedPage && field.source === "registered")) &&
               groups.some(function (group) { return group.id === field.defaultGroupId; })) {
               defaults.forEach(function (entry) { entry.groupId = field.defaultGroupId; });
             }
             entries.push.apply(entries, defaults);
           });
-          if (!hasSavedPage) orderDefaults(entries, fields, currentPage);
+          if (!hasSavedPage || (savedPage.nativeDefault && currentPage.section === "teacher")) {
+            orderDefaults(entries, fields, currentPage);
+          }
           cached[currentPage.id] = entries;
           cachedGroups[currentPage.id] = groups;
           if (savedPage.nativeDefault) nativeBaselines[currentPage.id] = JSON.stringify(cachedPageConfig(currentPage.id));
@@ -597,7 +603,18 @@ require(["jquery"], function ($j) {
   $actEnabled.on("change", function () { actEnabled = this.checked; });
   $form.on("submit", function (event) {
     try {
-      $value.val(JSON.stringify(currentConfig()));
+      var result = currentConfig();
+      var teacherPages = catalog.pages.filter(function (page) { return page.section === "teacher"; });
+      var teacherConfig = { version: 1, pages: {} };
+      teacherPages.forEach(function (page) {
+        if (!Object.prototype.hasOwnProperty.call(teacherManifests, page.id)) {
+          throw new Error("Teacher registrations are unavailable. Reload the settings page.");
+        }
+        if (result.pages[page.id]) teacherConfig.pages[page.id] = result.pages[page.id];
+      });
+      $teacherSnapshot.val(JSON.stringify({ version: 1, catalog: { version: 1, pages: teacherPages },
+        registrations: teacherManifests, config: teacherConfig }));
+      $value.val(JSON.stringify(result));
       $legalValue.val(legalEnabled ? "1" : "0").prop("disabled", legalEnabled === initialLegalEnabled);
       $contactsValue.val(contactsDisabled ? "1" : "0").prop("disabled", contactsDisabled === initialContactsDisabled);
       $actValue.val(actEnabled ? "true" : "false").prop("disabled", actEnabled === initialActEnabled);
@@ -694,7 +711,10 @@ require(["jquery"], function ($j) {
             try {
               var fields = api.fieldsForPage(page, manifests);
               imported.pages[pageId].fields.forEach(function (item) {
-                if (item.type === "submit") return;
+                if (item.type === "submit") {
+                  if (page.section === "teacher") throw new Error(page.label + ": Submit is unavailable on teacher pages.");
+                  return;
+                }
                 var match = fields.filter(function (field) { return field.id === item.id; })[0];
                 if (!match) throw new Error(page.label + ": field is unavailable: " + item.id);
                 if (item.rowId && (match.source !== "native" || match.rowIds.length < 2 ||
@@ -744,8 +764,43 @@ require(["jquery"], function ($j) {
         });
         catalog = data;
         includeNativeFields(config, catalog.pages);
-        $section.val("student").prop("disabled", false);
-        selectSection();
+        var teacherPages = catalog.pages.filter(function (page) { return page.section === "teacher"; });
+        function loadTeacher(index) {
+          if (index === teacherPages.length) {
+            $section.val("student").prop("disabled", false);
+            selectSection();
+            return;
+          }
+          var page = teacherPages[index];
+          window.IISDGenericRegistrations.load($j, page.id, api.registrationDefinition(page), [],
+            function (errors, manifests) {
+              if (errors.length || !manifests) {
+                fail("Could not load teacher registrations: " + errors.join(" "));
+                return;
+              }
+              try {
+                api.fieldsForPage(page, manifests);
+                teacherManifests[page.id] = manifests.filter(function (entry) {
+                  return !!entry.data.pages[page.id];
+                }).map(function (entry) {
+                  var manifest = JSON.parse(JSON.stringify(entry.data));
+                  manifest.pages = (function () { var pages = {}; pages[page.id] = entry.data.pages[page.id]; return pages; }());
+                  manifest.fields = manifest.fields.filter(function (field) { return !!field.rows[page.id]; });
+                  manifest.fields.forEach(function (field) {
+                    var row = field.rows[page.id];
+                    field.rows = {};
+                    field.rows[page.id] = row;
+                  });
+                  manifest.codeSets = (manifest.codeSets || []).filter(function (option) { return option.page === page.id; });
+                  manifest.columnGroups = (manifest.columnGroups || []).filter(function (group) { return group.page === page.id; });
+                  window.IISDGenericRegistrations.validateManifest(manifest, entry.filename);
+                  return { filename: entry.filename, data: manifest };
+                });
+                loadTeacher(index + 1);
+              } catch (error) { fail("Could not prepare teacher registrations: " + error.message); }
+            });
+        }
+        loadTeacher(0);
       } catch (error) { fail(error.message); }
     }).fail(function () { fail("Page catalog could not be loaded."); });
 });

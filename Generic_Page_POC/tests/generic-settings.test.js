@@ -215,6 +215,53 @@ test("staff pages have independent settings and registered fields", () => {
   assert.equal(ui.row("Title").children[2].children[0].value, "readWrite");
 });
 
+test("teacher pages default to read-only, publish teacher-only metadata, and restore defaults on reset", () => {
+  const catalog = JSON.parse(fs.readFileSync(path.join(scripts, "../generic-page-catalog.json"), "utf8"));
+  const student = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/registration_IISD_Student_Extensions.json"), "utf8"));
+  const ui = editor(null, { catalog, manifests: [{ filename: "registration_IISD_Student_Extensions.json", data: student }] });
+  ui.section("teacher");
+  assert.deepEqual(ui.elements["#iisd-generic-page"].children.map((option) => option.value),
+    ["teacher-student-demo", "teacher-student-504"]);
+  assert.equal(ui.row("Student Name").children[2].children[0].value, "readOnly");
+  assert.equal(ui.elements["#iisd-generic-add-submit"].properties.disabled, true);
+  const nameAccess = ui.row("Student Name").children[2].children[0];
+  nameAccess.value = "hidden";
+  ui.trigger(nameAccess, "change");
+  ui.add("Nickname");
+  assert.equal(ui.row("Nickname").children[2].children[0].value, "readOnly");
+  ui.select("teacher-student-504");
+  assert.equal(ui.row("CEP").children[2].children[0].value, "readOnly");
+  const saved = ui.save();
+  assert.equal(saved.pages["teacher-student-demo"].fields.find((item) => item.id === "iisd.student.nickname").mode,
+    "readOnly");
+  const restored = editor(saved, { catalog, manifests: [{ filename: "registration_IISD_Student_Extensions.json", data: student }] });
+  restored.section("teacher");
+  assert.equal(restored.row("Student Name").children[2].children[0].value, "hidden");
+  restored.importSettings(saved);
+  assert.equal(restored.row("Student Name").children[2].children[0].value, "hidden");
+  const snapshot = JSON.parse(ui.elements["#iisd-generic-teacher-snapshot"].value);
+  assert.ok(snapshot.catalog.pages.every((page) => page.section === "teacher"));
+  assert.ok(Object.keys(snapshot.config.pages).every((id) => id.startsWith("teacher-")));
+  const published = snapshot.registrations["teacher-student-demo"][0].data;
+  assert.deepEqual(Object.keys(published.pages), ["teacher-student-demo"]);
+  assert.ok(published.fields.every((field) => Object.keys(field.rows).join() === "teacher-student-demo"));
+  const validation = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(path.join(scripts, "registrations.js"), "utf8"), validation);
+  vm.runInContext(sources[0], validation);
+  snapshot.catalog.pages.forEach((page) => {
+    const manifests = snapshot.registrations[page.id];
+    const errors = validation.window.IISDGenericRegistrations.merge(manifests, page.id,
+      validation.window.IISDGenericPages.registrationDefinition(page), []);
+    assert.equal(errors.length, 0, errors.join(" "));
+    assert.ok(validation.window.IISDGenericPages.fieldsForPage(page, manifests).length);
+  });
+  ui.trigger(ui.elements["#iisd-generic-reset"], "click");
+  assert.equal(ui.row("CEP").children[2].children[0].value, "readOnly");
+  ui.select("teacher-student-demo");
+  assert.equal(ui.row("Student Name").children[2].children[0].value, "readOnly");
+  assert.ok(ui.availableRow("Nickname"));
+});
+
 test("empty sections retain global save, reset, and import actions", () => {
   const ui = editor();
   const access = ui.row("First").children[2].children[0];

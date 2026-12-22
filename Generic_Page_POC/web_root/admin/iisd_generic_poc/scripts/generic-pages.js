@@ -20,14 +20,26 @@ window.IISDGenericPages = (function () {
           (typeof page.anchorFallbackName !== "string" || !idPattern.test(page.anchorFallbackName))) ||
         (typeof page.anchorFallbackKey !== "undefined" &&
           (typeof page.anchorFallbackKey !== "string" || !idPattern.test(page.anchorFallbackKey))) ||
+        (typeof page.defaultMode !== "undefined" && page.defaultMode !== "readOnly") ||
+        (typeof page.includeRegisteredStudents !== "undefined" &&
+          (page.section !== "teacher" || page.includeRegisteredStudents !== true)) ||
         (typeof page.settingsOnly !== "undefined" && typeof page.settingsOnly !== "boolean") ||
         !(page.settingsOnly === true
           ? typeof page.anchorRowId === "undefined" && typeof page.anchorControlId === "undefined" &&
+            typeof page.anchorLabelId === "undefined" && typeof page.anchorTableId === "undefined" &&
             Array.isArray(page.fields) && page.fields.length === 0
           : ((typeof page.anchorRowId === "string" && rowPattern.test(page.anchorRowId) &&
-          typeof page.anchorControlId === "undefined") ||
+          typeof page.anchorControlId === "undefined" && typeof page.anchorLabelId === "undefined" &&
+          typeof page.anchorTableId === "undefined") ||
           (typeof page.anchorControlId === "string" && rowPattern.test(page.anchorControlId) &&
-            typeof page.anchorRowId === "undefined"))) ||
+            typeof page.anchorRowId === "undefined" && typeof page.anchorLabelId === "undefined" &&
+            typeof page.anchorTableId === "undefined") ||
+          (page.section === "teacher" && typeof page.anchorLabelId === "string" && rowPattern.test(page.anchorLabelId) &&
+            typeof page.anchorRowId === "undefined" && typeof page.anchorControlId === "undefined" &&
+            typeof page.anchorTableId === "undefined") ||
+          (page.section === "teacher" && typeof page.anchorTableId === "string" && rowPattern.test(page.anchorTableId) &&
+            typeof page.anchorRowId === "undefined" && typeof page.anchorControlId === "undefined" &&
+            typeof page.anchorLabelId === "undefined"))) ||
         !Array.isArray(page.fields)) throw new Error("Invalid or duplicate page catalog entry.");
       pages[page.id] = true;
       paths[page.path] = true;
@@ -52,11 +64,18 @@ window.IISDGenericPages = (function () {
         var validRows = Array.isArray(field && field.rowIds) && field.rowIds.length &&
           field.rowIds.every(function (row) { return typeof row === "string" && rowPattern.test(row); });
         var validControl = field && typeof field.controlId === "string" && rowPattern.test(field.controlId);
+        var validLabel = field && page.section === "teacher" && typeof field.labelId === "string" &&
+          rowPattern.test(field.labelId);
         if (!field || typeof field.id !== "string" || !idPattern.test(field.id) || fields[field.id] ||
           typeof field.label !== "string" || !field.label.trim() ||
           (typeof field.optional !== "undefined" && typeof field.optional !== "boolean") ||
           (typeof field.rowIdSuffix !== "undefined" &&
             (field.rowIdSuffix !== true || !validRows)) ||
+          (typeof field.template !== "undefined" &&
+            (page.section !== "teacher" || field.template !== true || !validRows)) ||
+          (typeof field.registrationId !== "undefined" &&
+            (page.section !== "teacher" || typeof field.registrationId !== "string" ||
+              !idPattern.test(field.registrationId))) ||
           (typeof field.fallbackControlId !== "undefined" &&
             (typeof field.fallbackControlId !== "string" || !rowPattern.test(field.fallbackControlId) || !validRows)) ||
           (typeof field.validationKey !== "undefined" &&
@@ -69,8 +88,9 @@ window.IISDGenericPages = (function () {
               (!field.fallbackControlId && !field.validationKey))) ||
           (typeof field.defaultGroupId !== "undefined" &&
             (typeof field.defaultGroupId !== "string" || !defaultGroups[field.defaultGroupId])) ||
-          !((validRows && typeof field.controlId === "undefined") ||
-            (validControl && typeof field.rowIds === "undefined"))) {
+          !((validRows && typeof field.controlId === "undefined" && typeof field.labelId === "undefined") ||
+            (validControl && typeof field.rowIds === "undefined" && typeof field.labelId === "undefined") ||
+            (validLabel && typeof field.rowIds === "undefined" && typeof field.controlId === "undefined"))) {
           throw new Error("Invalid or duplicate field on " + page.id + ".");
         }
         fields[field.id] = true;
@@ -104,7 +124,8 @@ window.IISDGenericPages = (function () {
   function fieldsForPage(page, manifests) {
     var fields = page.fields.map(function (field) {
       return { id: field.id, label: field.label, rowIds: field.rowIds ? field.rowIds.slice() : [],
-        controlId: field.controlId, optional: field.optional === true, fallbackControlId: field.fallbackControlId,
+        controlId: field.controlId, labelId: field.labelId, template: field.template === true,
+        newFieldMode: page.defaultMode, optional: field.optional === true, fallbackControlId: field.fallbackControlId,
         validationKey: field.validationKey, fallbackRowId: field.fallbackRowId, rowIdSuffix: field.rowIdSuffix === true,
         rowLabels: field.rowLabels ? field.rowLabels.slice() : null,
         defaultGroupId: field.defaultGroupId, source: "native" };
@@ -145,6 +166,13 @@ window.IISDGenericPages = (function () {
       });
       entry.data.fields.forEach(function (field) {
         if (!field.rows[page.id]) return;
+        var builtin = page.fields.filter(function (candidate) { return candidate.registrationId === field.id; })[0];
+        if (builtin) {
+          if (builtin.template && builtin.rowIds.indexOf(field.rows[page.id]) === -1) {
+            throw new Error("Registered row conflicts with built-in field: " + field.id);
+          }
+          return;
+        }
         if (ids[field.id]) throw new Error("Duplicate field ID: " + field.id);
         ids[field.id] = true;
         var grouped = providerGroups.filter(function (group) {
@@ -159,6 +187,8 @@ window.IISDGenericPages = (function () {
         if (options.length > 1) throw new Error("Duplicate option sources for " + field.label + ".");
         fields.push({ id: field.id, label: field.label, rowIds: [field.rows[page.id]], source: "registered",
           kind: field.source,
+          newFieldMode: page.defaultMode,
+          defaultIncluded: page.includeRegisteredStudents === true && field.source === "student" ? true : undefined,
           providerGroup: grouped,
           optionSource: options[0] && (options[0].page ? options[0] : {
             optionsKind: "codeset", optionsId: options[0].optionsId,
@@ -176,6 +206,30 @@ window.IISDGenericPages = (function () {
       }
     });
     return fields;
+  }
+
+  function defaultConfigForPage(page, fields) {
+    var entries = [];
+    fields.forEach(function (field) {
+      if (field.source !== "native" && !field.defaultIncluded) return;
+      var rows = field.source === "native" && field.rowIds && field.rowIds.length > 1 ? field.rowIds : [null];
+      rows.forEach(function (rowId) {
+        var item = { id: field.id, mode: field.defaultMode || field.newFieldMode || "readWrite", rowClass: "" };
+        if (rowId) item.rowId = rowId;
+        if (field.defaultGroupId) item.groupId = field.defaultGroupId;
+        if (field.defaultBefore) {
+          var index = entries.findIndex(function (existing) { return existing.id === field.defaultBefore; });
+          if (index >= 0) { entries.splice(index, 0, item); return; }
+        }
+        entries.push(item);
+      });
+    });
+    if (page.defaultSubmitAfter) {
+      var at = entries.findIndex(function (item) { return item.id === page.defaultSubmitAfter; });
+      while (at + 1 < entries.length && entries[at + 1].id === page.defaultSubmitAfter) at++;
+      entries.splice(at + 1, 0, { id: "submit-default", type: "submit" });
+    }
+    return { fields: entries, groups: JSON.parse(JSON.stringify(page.defaultGroups || [])) };
   }
 
   function parseConfig(value) {
@@ -293,10 +347,25 @@ window.IISDGenericPages = (function () {
   }
 
   function apply($j, page, fields, config) {
-    var anchorId = page.anchorRowId || page.anchorControlId;
-    var anchor = document.getElementById(anchorId);
-    var $anchor = page.anchorControlId ? $j(anchor).closest("tr") : $j(anchor);
-    if (!anchor && (page.anchorFallbackName || page.anchorFallbackKey)) {
+    function rowForLabel(labelId, $within) {
+      function normalize(value) { return (value || "").replace(/\s+/g, " ").trim(); }
+      var $label = $j("[id]").filter(function () { return this.id === labelId; });
+      var label = $label.length === 1 ? normalize($label.text()) : "";
+      var rows = [];
+      $within.find("td").each(function () {
+        if (!label || $j(this).closest(".iisd-extension-templates").length ||
+          normalize($j(this).text()) !== label) return;
+        var $row = $j(this).closest("tr");
+        if ($row.length && rows.indexOf($row[0]) === -1) rows.push($row[0]);
+      });
+      if (rows.length !== 1) throw new Error("Missing or ambiguous localized row: " + labelId);
+      return $j(rows[0]);
+    }
+    var anchorId = page.anchorRowId || page.anchorControlId || page.anchorTableId;
+    var anchor = anchorId ? document.getElementById(anchorId) : null;
+    var $anchor = page.anchorLabelId ? rowForLabel(page.anchorLabelId, $j(document)) :
+      (page.anchorControlId ? $j(anchor).closest("tr") : $j(anchor));
+    if (!anchor && !page.anchorLabelId && (page.anchorFallbackName || page.anchorFallbackKey)) {
       var fallbackRows = [];
       $j("form").find("input, select, textarea").each(function () {
         var $control = $j(this);
@@ -316,12 +385,18 @@ window.IISDGenericPages = (function () {
       if (fallbackRows.length !== 1) throw new Error("Page anchor fallback is missing or ambiguous.");
       $anchor = $j(fallbackRows[0]);
     }
-    var $body = $anchor.parent();
+    var $body = page.anchorTableId ? $anchor.children("tbody") : $anchor.parent();
+    if (page.anchorTableId && !$body.length) $body = $j("<tbody>");
     if ((anchor && $j("[id]").filter(function () { return this.id === anchorId; }).length !== 1) ||
-      (!anchor && !fallbackRows) ||
-      !$anchor.is("tr") || !$body.is("tbody") || !$anchor.closest("form").length) {
-      throw new Error("Page anchor is not a table row inside a form.");
+      (!anchor && !fallbackRows && !page.anchorLabelId) ||
+      !(page.anchorTableId ? $anchor.is("table") : $anchor.is("tr")) ||
+      $body.length !== 1 || !$body.is("tbody") ||
+      (page.section !== "teacher" && !$anchor.closest("form").length)) {
+      throw new Error("Page anchor is not a valid table" +
+        (page.section === "teacher" ? "." : " row inside a form."));
     }
+    var $scope = page.section === "teacher" ? (page.anchorTableId ? $anchor : $body.closest("table")) :
+      $anchor.closest("form");
     var byId = Object.create(null);
     var claimedRows = [];
     var templateNames = Object.create(null);
@@ -350,7 +425,7 @@ window.IISDGenericPages = (function () {
           var key = controlName.toLowerCase();
           if (!controlName || controlName.indexOf("[") !== -1 || names[key] ||
             (templateNames[key] && templateNames[key] !== $row[0]) ||
-            $anchor.closest("form").find("input[name], select[name], textarea[name]").filter(function () {
+            $scope.find("input[name], select[name], textarea[name]").filter(function () {
               return ($j(this).attr("name") || "").toLowerCase() === key &&
                 !$j(this).closest("table.iisd-extension-templates").length;
             }).length) throw new Error("Duplicate or unresolved provider group binding: " + controlName);
@@ -403,14 +478,15 @@ window.IISDGenericPages = (function () {
       }
       function acceptRow($row, id, fallback) {
         if (fallback && rows.some(function (row) { return row[0] === $row[0]; })) return;
-        var template = field.source === "registered" && $row.closest("table.iisd-extension-templates").length;
+        var template = (field.source === "registered" || field.template) &&
+          $row.closest("table.iisd-extension-templates").length;
         if (template) {
           var $named = $row.find("input[name], select[name], textarea[name]");
           var firstName = $named.first().attr("name") || "";
           if (field.kind === "extension" && (!firstName || firstName.indexOf("[") !== -1)) {
             throw new Error("PowerSchool did not resolve the extension control name: " + id);
           }
-          var $existing = firstName ? $anchor.closest("form").find("input[name], select[name], textarea[name]")
+          var $existing = firstName ? $scope.find("input[name], select[name], textarea[name]")
             .filter(function () {
               return ($j(this).attr("name") || "").toLowerCase() === firstName.toLowerCase() &&
                 !$j(this).closest("table.iisd-extension-templates").length;
@@ -433,7 +509,7 @@ window.IISDGenericPages = (function () {
               throw new Error("Selected templates share a form control name: " + name);
             }
             templateNames[nameKey] = $row[0];
-            if ($anchor.closest("form").find("input[name], select[name], textarea[name]").filter(function () {
+            if ($scope.find("input[name], select[name], textarea[name]").filter(function () {
               return ($j(this).attr("name") || "").toLowerCase() === nameKey &&
                 !$j(this).closest("table.iisd-extension-templates").length;
             }).length) throw new Error("Template duplicates an existing form control: " + name);
@@ -442,10 +518,14 @@ window.IISDGenericPages = (function () {
         claimedRows.push($row[0]);
         rows.push($row);
       }
+      if (field.labelId) {
+        acceptRow(rowForLabel(field.labelId, $body), field.labelId, false);
+        return { item: item, field: field, rows: rows };
+      }
       identifiers.forEach(function (identifier) {
         if (identifier.fallback && item.rowId && rows.length) return;
         var matches = field.rowIdSuffix && !identifier.control
-          ? $anchor.closest("form").find("tr[id]").filter(function () {
+          ? $scope.find("tr[id]").filter(function () {
             return this.id.slice(-identifier.id.length) === identifier.id;
           })
           : $j("[id]").filter(function () { return this.id === identifier.id; });
@@ -460,7 +540,7 @@ window.IISDGenericPages = (function () {
       });
       if (!rows.length && field.validationKey) {
         var fallbackRows = [];
-        $anchor.closest("form").find("input, select, textarea").each(function () {
+        $scope.find("input, select, textarea").each(function () {
           var $control = $j(this);
           if ($control.closest("table.iisd-extension-templates").length) return;
           var key = "";
@@ -501,7 +581,7 @@ window.IISDGenericPages = (function () {
         });
       });
     });
-    var formRadios = $anchor.closest("form").find('input[type="radio"]').toArray().concat(selectedRadios);
+    var formRadios = $scope.find('input[type="radio"]').toArray().concat(selectedRadios);
     Object.keys(providerStates).forEach(function (id) {
       formRadios = formRadios.concat(providerStates[id].row.find('input[type="radio"]').toArray());
     });
@@ -579,7 +659,12 @@ window.IISDGenericPages = (function () {
       });
     }
     var marker = document.createComment("IISD generic page position");
-    $anchor.before(marker);
+    if (page.anchorTableId) {
+      if (!$body.parent().length) $anchor.append($body);
+      $body.append(marker);
+    } else {
+      $anchor.before(marker);
+    }
     function setupOptions(entry, $row) {
       var source = entry.field.optionSource;
       if (!source) return;
@@ -626,31 +711,33 @@ window.IISDGenericPages = (function () {
         if (!validate() && $input[0].reportValidity) $input[0].reportValidity();
       });
       var form = $anchor.closest("form")[0];
-      form.addEventListener("submit", blockInvalid, true);
-      form.addEventListener("click", function (event) {
-        var target = event.target;
-        while (target && target !== form) {
-          var tag = (target.tagName || "").toLowerCase();
-          var type = (target.type || (tag === "button" ? "submit" : "")).toLowerCase();
-          if ((tag === "button" || tag === "input") && (type === "submit" || type === "image")) {
-            blockInvalid(event);
-            return;
+      if (form) {
+        form.addEventListener("submit", blockInvalid, true);
+        form.addEventListener("click", function (event) {
+          var target = event.target;
+          while (target && target !== form) {
+            var tag = (target.tagName || "").toLowerCase();
+            var type = (target.type || (tag === "button" ? "submit" : "")).toLowerCase();
+            if ((tag === "button" || tag === "input") && (type === "submit" || type === "image")) {
+              blockInvalid(event);
+              return;
+            }
+            target = target.parentNode;
           }
-          target = target.parentNode;
-        }
-      }, true);
-      form.addEventListener("keydown", function (event) {
-        var target = event.target;
-        if ((event.key !== "Enter" && event.keyCode !== 13) || event.isComposing ||
-          !target || (target.tagName || "").toLowerCase() !== "input") return;
-        var type = (target.type || "text").toLowerCase();
-        if (["button", "submit", "reset", "checkbox", "radio", "image", "file"].indexOf(type) !== -1 ||
-          (isList && target === $input[0])) return;
-        var widget = $j(target).data("ui-autocomplete") || $j(target).data("autocomplete");
-        if (widget && widget.menu && widget.menu.active && widget.menu.active.length &&
-          widget.menu.element.is(":visible")) return;
-        blockInvalid(event);
-      }, true);
+        }, true);
+        form.addEventListener("keydown", function (event) {
+          var target = event.target;
+          if ((event.key !== "Enter" && event.keyCode !== 13) || event.isComposing ||
+            !target || (target.tagName || "").toLowerCase() !== "input") return;
+          var type = (target.type || "text").toLowerCase();
+          if (["button", "submit", "reset", "checkbox", "radio", "image", "file"].indexOf(type) !== -1 ||
+            (isList && target === $input[0])) return;
+          var widget = $j(target).data("ui-autocomplete") || $j(target).data("autocomplete");
+          if (widget && widget.menu && widget.menu.active && widget.menu.active.length &&
+            widget.menu.element.is(":visible")) return;
+          blockInvalid(event);
+        }, true);
+      }
       if (!isList && typeof $input.autocomplete === "function" &&
         entry.item.mode !== "readOnly" && !$input[0].disabled) {
         $input.autocomplete({
@@ -800,6 +887,7 @@ window.IISDGenericPages = (function () {
   }
 
   return { validateCatalog: validateCatalog, registrationDefinition: registrationDefinition,
+    defaultConfigForPage: defaultConfigForPage,
     fieldsForPage: fieldsForPage, parseConfig: parseConfig,
     exportConfig: exportConfig, importConfig: importConfig, importPreferences: importPreferences, apply: apply };
 }());

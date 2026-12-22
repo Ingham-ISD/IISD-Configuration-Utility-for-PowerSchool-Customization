@@ -94,6 +94,29 @@ test("staff pages load native fields and faculty registrations with CodeSets", (
   });
 });
 
+test("teacher pages use read-only native and registered defaults without duplicate built-ins", () => {
+  const all = [manifest, { filename: "registration_IISD_Staff_Extensions.json", data: staffRegistration }];
+  ["teacher-student-demo", "teacher-student-504"].forEach((id) => {
+    const page = catalog.pages.find((item) => item.id === id);
+    const errors = context.window.IISDGenericRegistrations.merge(all, id, api.registrationDefinition(page), []);
+    assert.equal(errors.length, 0, errors.join(" "));
+    const fields = api.fieldsForPage(page, all);
+    const defaults = api.defaultConfigForPage(page, fields);
+    assert.ok(defaults.fields.length);
+    assert.ok(defaults.fields.every((item) => item.mode === "readOnly"));
+    assert.ok(fields.every((field) => field.newFieldMode === "readOnly"));
+    if (id === "teacher-student-demo") {
+      assert.equal(fields.filter((field) => field.id === "iisd.student.school_email").length, 0);
+      assert.ok(fields.find((field) => field.id === "schoolEmail").template);
+      assert.ok(defaults.fields.some((item) => item.id === "iisd.student.ethnic_indian"));
+      assert.equal(defaults.fields.some((item) => item.id === "iisd.student.nickname"), false);
+    } else {
+      assert.equal(defaults.fields.length, 22);
+      assert.ok(defaults.fields.some((item) => item.id === "iisd.student.504.cep"));
+    }
+  });
+});
+
 test("catalog rejects duplicate IDs and invalid rows", () => {
   const duplicate = JSON.parse(JSON.stringify(catalog));
   duplicate.pages[0].fields.push(duplicate.pages[0].fields[0]);

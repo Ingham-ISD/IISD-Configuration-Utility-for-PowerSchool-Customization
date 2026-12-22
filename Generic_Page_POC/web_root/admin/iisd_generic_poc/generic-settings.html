@@ -117,6 +117,7 @@
             and their fields are shown for reference; editing a reset page's layout activates it again.</p>
           <p>Drag a field's handle to reorder it, or focus the handle and use the up and down arrow keys.</p>
           <p>Native fields within a group can be ordered and configured separately.</p>
+          <p>Teacher pages default to Read-only and have no data-entry form. Read/Write does not enable saving.</p>
           <p>Read-only and hidden are presentation options, not security controls.</p>
         </div>
       </div>
@@ -189,6 +190,7 @@
       </table>
       <textarea id="iisd-generic-config" name="[pref]iisd_generic_page_config"
         hidden>~[pref:iisd_generic_page_config]</textarea>
+      <textarea id="iisd-generic-teacher-snapshot" name="[pref]iisd_generic_teacher_snapshot" hidden></textarea>
       <input type="hidden" name="ac" value="prim">
       <div class="button-row"><button type="submit" id="iisd-generic-save" disabled>Save</button></div>
     </form>
@@ -196,8 +198,8 @@
   </div>
   <textarea id="iisd-registration-preference" hidden>~[pref:iisd_registration_index]</textarea>
   <script src="/admin/iisd_generic_poc/scripts/registrations.js?v=0.1.3"></script>
-  <script src="/admin/iisd_generic_poc/scripts/generic-pages.js?v=0.1.11"></script>
-  <script src="/admin/iisd_generic_poc/scripts/generic-settings.js?v=0.1.17"></script>
+  <script src="/admin/iisd_generic_poc/scripts/generic-pages.js?v=0.1.12"></script>
+  <script src="/admin/iisd_generic_poc/scripts/generic-settings.js?v=0.1.18"></script>
   ~[wc:admin_footer_css]
 </body>
 

@@ -440,7 +440,48 @@
       assert(fixture.querySelector('[name="ethnicity"]').readOnly &&
         fixture.querySelector("tbody tr").classList.contains("headerRow"),
         "Staff validation-key anchor and ethnicity control fallback must resolve.");
-      result.textContent = "PASS: order, access, groups, options, submit buttons, form values, anchors, and atomic failure cases";
+
+      fixture.innerHTML = '<div hidden><span id="label-name">Student   Name</span>' +
+        '<span id="label-age">Age</span></div><textarea id="teacherOptions" hidden>' +
+        '&lt;option value="yes">Yes&lt;/option></textarea>' +
+        '<table id="teacherNative"><tbody><tr id="teacherName"><td>Student Name</td><td>Example</td></tr>' +
+        '<tr id="teacherAge"><td>Age</td><td>12</td></tr></tbody></table>' +
+        '<table class="iisd-extension-templates" hidden><tbody><tr id="teacherTemplate">' +
+        '<td>Choice</td><td><input name="teacherChoice" value="yes"></td></tr></tbody></table>';
+      var teacherPage = { section: "teacher", anchorLabelId: "label-name" };
+      var teacherFields = [
+        { id: "name", source: "native", labelId: "label-name", rowIds: [] },
+        { id: "age", source: "native", labelId: "label-age", rowIds: [] },
+        { id: "choice", label: "Choice", source: "registered", kind: "student", rowIds: ["teacherTemplate"],
+          optionSource: { optionsKind: "codeset", optionsId: "teacherOptions", codeType: "Choice" } }
+      ];
+      var teacherConfig = { fields: [
+        { id: "age", mode: "hidden", rowClass: "" }, { id: "choice", mode: "readOnly", rowClass: "" },
+        { id: "name", mode: "readOnly", rowClass: "" }
+      ] };
+      api.apply($j, teacherPage, teacherFields, teacherConfig);
+      rows = Array.prototype.map.call(fixture.querySelectorAll("#teacherNative tbody tr"), function (row) { return row.id; });
+      assert(rows.join(",") === "teacherAge,teacherTemplate,teacherName" &&
+        fixture.querySelector('[name="teacherChoice"]').readOnly &&
+        window.getComputedStyle(fixture.querySelector("#teacherAge")).display === "none",
+        "Teacher localized rows and template options must work without a form.");
+      fixture.querySelector("#teacherNative tbody").insertAdjacentHTML("beforeend",
+        '<tr id="duplicateAge"><td>Age</td><td>Other</td></tr>');
+      var teacherBefore = fixture.innerHTML;
+      var teacherError = "";
+      try { api.apply($j, teacherPage, teacherFields, teacherConfig); } catch (error) { teacherError = error.message; }
+      assert(teacherError.indexOf("ambiguous") !== -1 && fixture.innerHTML === teacherBefore,
+        "Ambiguous teacher labels must fail before modifying the page.");
+
+      fixture.innerHTML = '<table id="emptyTeacher"></table><table class="iisd-extension-templates" hidden><tbody>' +
+        '<tr id="teacher504"><td>CEP</td><td><input name="CEP" value="Yes"></td></tr></tbody></table>';
+      var page504 = { section: "teacher", anchorTableId: "emptyTeacher" };
+      var fields504 = [{ id: "cep", source: "registered", kind: "student", rowIds: ["teacher504"] }];
+      var config504 = { fields: [{ id: "cep", mode: "readOnly", rowClass: "" }] };
+      api.apply($j, page504, fields504, config504);
+      assert(fixture.querySelector("#emptyTeacher #teacher504") &&
+        fixture.querySelector("#emptyTeacher input").readOnly, "Teacher 504 should populate an empty table read-only.");
+      result.textContent = "PASS: order, access, groups, options, teacher pages, submit buttons, form values, anchors, and atomic failure cases";
     } catch (error) {
       result.textContent = "FAIL: " + error.message;
       console.error(error);
