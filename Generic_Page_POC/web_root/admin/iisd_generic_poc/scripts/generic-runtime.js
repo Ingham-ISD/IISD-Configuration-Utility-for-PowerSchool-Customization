@@ -24,7 +24,7 @@ require(["jquery"], function ($j) {
           catch (error) { cleanupTemplates(); fail(error.message); return; }
           if (!Object.prototype.hasOwnProperty.call(config.pages, page.id) ||
             !config.pages[page.id].fields.length) { cleanupTemplates(); return; }
-          window.IISDGenericRegistrations.load($j, page.id, { fields: [], studentFields: [], extensionFields: [] }, [],
+          window.IISDGenericRegistrations.load($j, page.id, api.registrationDefinition(page), [],
             function (errors, manifests) {
               if (errors.length || !manifests) {
                 cleanupTemplates();

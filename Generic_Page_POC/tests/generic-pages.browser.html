@@ -386,6 +386,60 @@
       api.apply($j, { anchorRowId: "submitAnchor" }, [], { fields: [{ id: "submit-test", type: "submit" }] });
       assert(fixture.querySelector(".iisd-generic-submit-row button").disabled,
         "An ambiguous original submit button must not be used.");
+
+      fixture.innerHTML = '<form><table><tbody><tr id="newName"><td><input name="Last_Name" value="Staff"></td></tr>' +
+        '<tr class="headerRow"><th>Federal Ethnicity and Race</th></tr>' +
+        '<tr id="newPageTRFedEthnicity"><td><input name="ethnicity" value="yes"></td></tr>' +
+        '<tr id="newPageTRRace"><td><input name="race" value="race"></td></tr>' +
+        '<tr id="newPageTREthnicity"><td><input name="reporting" value="report"></td></tr>' +
+        '</tbody></table></form>';
+      var staffPage = { anchorRowId: "editPageTRName", anchorFallbackName: "Last_Name",
+        anchorFallbackKey: "teachers.last_name" };
+      var staffFields = [
+        { id: "Last_Name", label: "Last name", source: "native", rowIds: ["editPageTRName"],
+          validationKey: "teachers.last_name" },
+        { id: "Ethnicity", label: "Ethnicity", source: "native",
+          rowIds: ["TRFedEthnicity", "TRRace", "TREthnicity"], rowIdSuffix: true, optional: true }
+      ];
+      var staffConfig = { groups: [{ id: "ethnicity", label: "Federal Ethnicity and Race",
+        headerMode: "existing", layout: "vertical" }], fields: [
+        { id: "Ethnicity", rowId: "TRRace", mode: "hidden", rowClass: "", groupId: "ethnicity" },
+        { id: "Ethnicity", rowId: "TRFedEthnicity", mode: "readOnly", rowClass: "", groupId: "ethnicity" },
+        { id: "Ethnicity", rowId: "TREthnicity", mode: "readWrite", rowClass: "", groupId: "ethnicity" },
+        { id: "Last_Name", mode: "readWrite", rowClass: "" }
+      ] };
+      api.apply($j, staffPage, staffFields, staffConfig);
+      assert(fixture.querySelector('[name="ethnicity"]').readOnly &&
+        window.getComputedStyle(fixture.querySelector("#newPageTRRace")).display === "none" &&
+        new FormData(fixture.querySelector("form")).get("race") === "race",
+        "Staff suffix rows must support independent access and preserve submitted values.");
+      rows = Array.prototype.map.call(fixture.querySelectorAll("form tbody tr"), function (row) { return row.id; });
+      assert(rows.join(",") === ",newPageTRRace,newPageTRFedEthnicity,newPageTREthnicity,newName",
+        "Staff group and fallback anchor order is incorrect.");
+      fixture.querySelector("tbody").insertAdjacentHTML("beforeend", '<tr id="duplicateTRRace"><td></td></tr>');
+      var staffBefore = fixture.querySelector("tbody").innerHTML;
+      var staffError = "";
+      try { api.apply($j, staffPage, staffFields, staffConfig); } catch (error) { staffError = error.message; }
+      assert(staffError.indexOf("duplicate") !== -1 && fixture.querySelector("tbody").innerHTML === staffBefore,
+        "Ambiguous staff suffix rows must fail before modifying the page.");
+      fixture.innerHTML = '<form><table><tbody><tr><td><input name="Last_Name"></td></tr>' +
+        '<tr><td><input name="Last_Name"></td></tr></tbody></table></form>';
+      staffBefore = fixture.innerHTML;
+      staffError = "";
+      try { api.apply($j, staffPage, staffFields, staffConfig); } catch (error) { staffError = error.message; }
+      assert(staffError.indexOf("ambiguous") !== -1 && fixture.innerHTML === staffBefore,
+        "An ambiguous staff fallback anchor must fail before modifying the page.");
+      fixture.innerHTML = '<form><table><tbody><tr id="generatedName"><td>' +
+        '<input name="generated" data-validation=\'{"key":"teachers.last_name"}\'></td></tr>' +
+        '<tr class="headerRow"><th>Federal Ethnicity and Race</th></tr>' +
+        '<tr id="fallbackEthnicity"><td><input id="ethnicitySelect" name="ethnicity"></td></tr>' +
+        '</tbody></table></form>';
+      staffFields[1].fallbackControlId = "ethnicitySelect";
+      staffFields[1].fallbackRowId = "TRFedEthnicity";
+      api.apply($j, staffPage, staffFields, staffConfig);
+      assert(fixture.querySelector('[name="ethnicity"]').readOnly &&
+        fixture.querySelector("tbody tr").classList.contains("headerRow"),
+        "Staff validation-key anchor and ethnicity control fallback must resolve.");
       result.textContent = "PASS: order, access, groups, options, submit buttons, form values, anchors, and atomic failure cases";
     } catch (error) {
       result.textContent = "FAIL: " + error.message;

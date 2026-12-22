@@ -75,6 +75,25 @@ test("catalog uses real native rows and page-specific registrations", () => {
   assert.equal(catalog.pages.find((page) => page.id === "student-district-home").settingsOnly, true);
 });
 
+test("staff pages load native fields and faculty registrations with CodeSets", () => {
+  const staffManifest = { filename: "registration_IISD_Staff_Extensions.json", data: staffRegistration };
+  ["staff-new", "staff-edit"].forEach((id) => {
+    const page = catalog.pages.find((candidate) => candidate.id === id);
+    const definition = api.registrationDefinition(page);
+    const errors = context.window.IISDGenericRegistrations.merge([staffManifest], id, definition, []);
+    assert.equal(errors.length, 0, errors.join(" "));
+    const fields = api.fieldsForPage(page, [staffManifest]);
+    assert.equal(fields.find((field) => field.id === "title").optionSource.codeType, "IISD Faculty Title");
+    const department = fields.find((field) => field.id === "iisd.staff.department");
+    assert.equal(department.rowIds[0], staffRegistration.fields.find((field) => field.id === department.id).rows[id]);
+    assert.equal(department.optionSource.codeType, "IISD Faculty Dept");
+    assert.equal(department.optionSource.optionsKind, "codeset");
+    assert.equal(fields.find((field) => field.id === "Ethnicity").rowIdSuffix, true);
+    assert.equal(fields.find((field) => field.id === "homeschool").controlId, "homeschool");
+    assert.equal(page.defaultSubmitAfter, "status");
+  });
+});
+
 test("catalog rejects duplicate IDs and invalid rows", () => {
   const duplicate = JSON.parse(JSON.stringify(catalog));
   duplicate.pages[0].fields.push(duplicate.pages[0].fields[0]);
@@ -103,6 +122,9 @@ test("catalog rejects duplicate IDs and invalid rows", () => {
   const badDefaults = JSON.parse(JSON.stringify(catalog));
   badDefaults.pages[0].defaultRegistered[0].before = "missing";
   assert.throws(() => api.validateCatalog(badDefaults), /registered default/);
+  const badSuffix = JSON.parse(JSON.stringify(catalog));
+  badSuffix.pages.find((page) => page.id === "staff-new").fields[0].rowIdSuffix = "yes";
+  assert.throws(() => api.validateCatalog(badSuffix), /field/);
 });
 
 test("configuration validation rejects duplicates, unsupported modes, and unsafe classes", () => {

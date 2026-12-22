@@ -99,6 +99,78 @@
       "path": "/admin/students/district/home.html",
       "settingsOnly": true,
       "fields": []
+    },
+    {
+      "id": "staff-new",
+      "label": "New Staff Member",
+      "section": "staff",
+      "path": "/admin/faculty/new.html",
+      "anchorRowId": "editPageTRName",
+      "anchorFallbackName": "Last_Name",
+      "anchorFallbackKey": "teachers.last_name",
+      "defaultGroups": [
+        { "id": "group-ethnicity", "label": "Federal Ethnicity and Race", "headerMode": "existing", "layout": "vertical" },
+        { "id": "group-phone-numbers", "label": "Phone Numbers", "headerMode": "new", "layout": "vertical" },
+        { "id": "group-address", "label": "Address", "headerMode": "new", "layout": "vertical" }
+      ],
+      "defaultSubmitAfter": "status",
+      "fields": [
+        { "id": "Last_Name", "label": "Last name", "rowIds": ["editPageTRName"], "validationKey": "teachers.last_name" },
+        { "id": "preferredname", "label": "Preferred name", "rowIds": ["editPageTRPreferredName"], "validationKey": "teachers.preferredname", "optional": true },
+        { "id": "email_addr", "label": "Email address", "rowIds": ["editPageTREmail_Addr"], "validationKey": "teachers.email_addr", "optional": true },
+        { "id": "title", "label": "Title", "rowIds": ["editPageTRTitle"], "validationKey": "teachers.title", "optional": true },
+        { "id": "gender", "label": "Gender", "rowIds": ["editPageTRGender"], "validationKey": "teachers.gender", "optional": true },
+        { "id": "Ethnicity", "label": "Ethnicity and Race", "rowIds": ["TRFedEthnicity", "TRRace", "TREthnicity"], "rowLabels": ["Hispanic/Latino", "Race", "Reporting Ethnicity"], "rowIdSuffix": true, "fallbackRowId": "TRFedEthnicity", "fallbackControlId": "ethnicitySelect", "optional": true, "defaultGroupId": "group-ethnicity" },
+        { "id": "teachernumber", "label": "Teacher number", "rowIds": ["editPageTRTeacherNumber"], "validationKey": "teachers.teachernumber", "optional": true },
+        { "id": "sif_stateprid", "label": "StatePrId", "rowIds": ["editPageTRSIF_StatePrId"], "validationKey": "teachers.sif_stateprid", "optional": true },
+        { "id": "homeroom", "label": "Homeroom", "rowIds": ["editPageTRHomeroom"], "validationKey": "teachers.homeroom", "optional": true },
+        { "id": "homeschool", "label": "Home School", "controlId": "homeschool", "optional": true },
+        { "id": "lunch_id", "label": "Lunch ID", "rowIds": ["editPageTRLunchId"], "validationKey": "teachers.lunch_id", "optional": true },
+        { "id": "home_phone", "label": "Home phone", "rowIds": ["editPageTRHome_Phone"], "validationKey": "teachers.home_phone", "optional": true, "defaultGroupId": "group-phone-numbers" },
+        { "id": "school_phone", "label": "School phone", "rowIds": ["editPageTRSchool_Phone"], "validationKey": "teachers.school_phone", "optional": true, "defaultGroupId": "group-phone-numbers" },
+        { "id": "street", "label": "Street", "rowIds": ["editPageTRStreet"], "validationKey": "teachers.street", "optional": true, "defaultGroupId": "group-address" },
+        { "id": "city", "label": "City / state / ZIP", "rowIds": ["editPageTRCity"], "validationKey": "teachers.city", "optional": true, "defaultGroupId": "group-address" },
+        { "id": "ssn", "label": "Social Security number", "rowIds": ["editPageTRSSN"], "validationKey": "teachers.ssn", "optional": true },
+        { "id": "dob", "label": "Date of birth", "rowIds": ["editPageTRDOB"], "validationKey": "teachers.dob", "optional": true },
+        { "id": "StaffStatus", "label": "Staff type", "rowIds": ["editPageTRStaffStatus"], "validationKey": "teachers.staffstatus", "optional": true },
+        { "id": "status", "label": "Status", "rowIds": ["editPageTRStatus"], "validationKey": "teachers.status", "optional": true }
+      ]
+    },
+    {
+      "id": "staff-edit",
+      "label": "Staff Demographics",
+      "section": "staff",
+      "path": "/admin/faculty/edit.html",
+      "anchorRowId": "editPageTRName",
+      "anchorFallbackName": "Last_Name",
+      "anchorFallbackKey": "teachers.last_name",
+      "defaultGroups": [
+        { "id": "group-ethnicity", "label": "Federal Ethnicity and Race", "headerMode": "existing", "layout": "vertical" },
+        { "id": "group-phone-numbers", "label": "Phone Numbers", "headerMode": "new", "layout": "vertical" },
+        { "id": "group-address", "label": "Address", "headerMode": "new", "layout": "vertical" }
+      ],
+      "defaultSubmitAfter": "status",
+      "fields": [
+        { "id": "Last_Name", "label": "Last name", "rowIds": ["editPageTRName"], "validationKey": "teachers.last_name" },
+        { "id": "preferredname", "label": "Preferred name", "rowIds": ["editPageTRPreferredName"], "validationKey": "teachers.preferredname", "optional": true },
+        { "id": "email_addr", "label": "Email address", "rowIds": ["editPageTREmail_Addr"], "validationKey": "teachers.email_addr", "optional": true },
+        { "id": "title", "label": "Title", "rowIds": ["editPageTRTitle"], "validationKey": "teachers.title", "optional": true },
+        { "id": "gender", "label": "Gender", "rowIds": ["editPageTRGender"], "validationKey": "teachers.gender", "optional": true },
+        { "id": "Ethnicity", "label": "Ethnicity and Race", "rowIds": ["TRFedEthnicity", "TRRace", "TREthnicity"], "rowLabels": ["Hispanic/Latino", "Race", "Reporting Ethnicity"], "rowIdSuffix": true, "fallbackRowId": "TRFedEthnicity", "fallbackControlId": "ethnicitySelect", "optional": true, "defaultGroupId": "group-ethnicity" },
+        { "id": "teachernumber", "label": "Teacher number", "rowIds": ["editPageTRTeacherNumber"], "validationKey": "teachers.teachernumber", "optional": true },
+        { "id": "sif_stateprid", "label": "StatePrId", "rowIds": ["editPageTRSIF_StatePrId"], "validationKey": "teachers.sif_stateprid", "optional": true },
+        { "id": "homeroom", "label": "Homeroom", "rowIds": ["editPageTRHomeroom"], "validationKey": "teachers.homeroom", "optional": true },
+        { "id": "homeschool", "label": "Home School", "controlId": "homeschool", "optional": true },
+        { "id": "lunch_id", "label": "Lunch ID", "rowIds": ["editPageTRLunchId"], "validationKey": "teachers.lunch_id", "optional": true },
+        { "id": "home_phone", "label": "Home phone", "rowIds": ["editPageTRHome_Phone"], "validationKey": "teachers.home_phone", "optional": true, "defaultGroupId": "group-phone-numbers" },
+        { "id": "school_phone", "label": "School phone", "rowIds": ["editPageTRSchool_Phone"], "validationKey": "teachers.school_phone", "optional": true, "defaultGroupId": "group-phone-numbers" },
+        { "id": "street", "label": "Street", "rowIds": ["editPageTRStreet"], "validationKey": "teachers.street", "optional": true, "defaultGroupId": "group-address" },
+        { "id": "city", "label": "City / state / ZIP", "rowIds": ["editPageTRCity"], "validationKey": "teachers.city", "optional": true, "defaultGroupId": "group-address" },
+        { "id": "ssn", "label": "Social Security number", "rowIds": ["editPageTRSSN"], "validationKey": "teachers.ssn", "optional": true },
+        { "id": "dob", "label": "Date of birth", "rowIds": ["editPageTRDOB"], "validationKey": "teachers.dob", "optional": true },
+        { "id": "StaffStatus", "label": "Staff type", "rowIds": ["editPageTRStaffStatus"], "validationKey": "teachers.staffstatus", "optional": true },
+        { "id": "status", "label": "Status", "rowIds": ["editPageTRStatus"], "validationKey": "teachers.status", "optional": true }
+      ]
     }
   ]
 }

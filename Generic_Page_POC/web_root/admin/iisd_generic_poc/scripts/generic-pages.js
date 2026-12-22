@@ -16,6 +16,10 @@ window.IISDGenericPages = (function () {
         typeof page.label !== "string" || !page.label.trim() ||
         typeof page.path !== "string" || !/^\/[A-Za-z0-9_/-]+\.html$/.test(page.path) ||
         page.path.indexOf("//") !== -1 || paths[page.path] ||
+        (typeof page.anchorFallbackName !== "undefined" &&
+          (typeof page.anchorFallbackName !== "string" || !idPattern.test(page.anchorFallbackName))) ||
+        (typeof page.anchorFallbackKey !== "undefined" &&
+          (typeof page.anchorFallbackKey !== "string" || !idPattern.test(page.anchorFallbackKey))) ||
         (typeof page.settingsOnly !== "undefined" && typeof page.settingsOnly !== "boolean") ||
         !(page.settingsOnly === true
           ? typeof page.anchorRowId === "undefined" && typeof page.anchorControlId === "undefined" &&
@@ -51,6 +55,8 @@ window.IISDGenericPages = (function () {
         if (!field || typeof field.id !== "string" || !idPattern.test(field.id) || fields[field.id] ||
           typeof field.label !== "string" || !field.label.trim() ||
           (typeof field.optional !== "undefined" && typeof field.optional !== "boolean") ||
+          (typeof field.rowIdSuffix !== "undefined" &&
+            (field.rowIdSuffix !== true || !validRows)) ||
           (typeof field.fallbackControlId !== "undefined" &&
             (typeof field.fallbackControlId !== "string" || !rowPattern.test(field.fallbackControlId) || !validRows)) ||
           (typeof field.validationKey !== "undefined" &&
@@ -89,11 +95,17 @@ window.IISDGenericPages = (function () {
     });
   }
 
+  function registrationDefinition(page) {
+    return { fields: page.section === "staff" ? page.fields.map(function (field) {
+      return [field.id, field.label];
+    }) : [], studentFields: [], extensionFields: [] };
+  }
+
   function fieldsForPage(page, manifests) {
     var fields = page.fields.map(function (field) {
       return { id: field.id, label: field.label, rowIds: field.rowIds ? field.rowIds.slice() : [],
         controlId: field.controlId, optional: field.optional === true, fallbackControlId: field.fallbackControlId,
-        validationKey: field.validationKey, fallbackRowId: field.fallbackRowId,
+        validationKey: field.validationKey, fallbackRowId: field.fallbackRowId, rowIdSuffix: field.rowIdSuffix === true,
         rowLabels: field.rowLabels ? field.rowLabels.slice() : null,
         defaultGroupId: field.defaultGroupId, source: "native" };
     });
@@ -103,6 +115,18 @@ window.IISDGenericPages = (function () {
     fields.forEach(function (field) { ids[field.id] = true; });
     manifests.forEach(function (entry) {
       window.IISDGenericRegistrations.validateManifest(entry.data, entry.filename);
+      if (page.section === "staff" && entry.data.pages[page.id]) {
+        (entry.data.codeSets || []).forEach(function (option) {
+          if (option.page || option.source !== "standard") return;
+          var field = fields.filter(function (candidate) {
+            return candidate.source === "native" && candidate.id.toLowerCase() === option.field.toLowerCase();
+          })[0];
+          if (!field) throw new Error("CodeSet field is unavailable: " + option.field);
+          if (field.optionSource) throw new Error("Duplicate option sources for " + field.label + ".");
+          field.optionSource = { optionsKind: "codeset", optionsId: option.optionsId,
+            codeType: option.codeType || option.legacyLabel || option.key };
+        });
+      }
       var providerGroups = (entry.data.columnGroups || []).filter(function (group) {
         return group.page === page.id;
       }).map(function (group) {
@@ -127,7 +151,8 @@ window.IISDGenericPages = (function () {
           return group.members.some(function (member) { return member.id === field.id; });
         })[0];
         var options = (entry.data.codeSets || []).filter(function (option) {
-          return option.page === page.id && option.source === field.source &&
+          return (option.page === page.id || (!option.page && page.section === "staff" && entry.data.pages[page.id])) &&
+            option.source === field.source &&
             option.field.toLowerCase() === field.field.toLowerCase() &&
             (field.source !== "extension" || option.table.toLowerCase() === field.table.toLowerCase());
         });
@@ -135,7 +160,10 @@ window.IISDGenericPages = (function () {
         fields.push({ id: field.id, label: field.label, rowIds: [field.rows[page.id]], source: "registered",
           kind: field.source,
           providerGroup: grouped,
-          optionSource: options[0] });
+          optionSource: options[0] && (options[0].page ? options[0] : {
+            optionsKind: "codeset", optionsId: options[0].optionsId,
+            codeType: options[0].codeType || options[0].legacyLabel || options[0].key
+          }) });
       });
     });
     (page.defaultRegistered || []).forEach(function (item) {
@@ -268,8 +296,29 @@ window.IISDGenericPages = (function () {
     var anchorId = page.anchorRowId || page.anchorControlId;
     var anchor = document.getElementById(anchorId);
     var $anchor = page.anchorControlId ? $j(anchor).closest("tr") : $j(anchor);
+    if (!anchor && (page.anchorFallbackName || page.anchorFallbackKey)) {
+      var fallbackRows = [];
+      $j("form").find("input, select, textarea").each(function () {
+        var $control = $j(this);
+        if ($control.closest("table.iisd-extension-templates").length) return;
+        var key = "";
+        var data = $control.attr("data-validation");
+        if (data) {
+          try { key = JSON.parse(data).key || ""; }
+          catch (error) { console.warn("IISD Generic Pages: invalid field validation metadata.", error); }
+        }
+        if ((!page.anchorFallbackName || ($control.attr("name") !== page.anchorFallbackName &&
+          $control.attr("id") !== page.anchorFallbackName)) &&
+          (!page.anchorFallbackKey || key !== page.anchorFallbackKey)) return;
+        var $row = $control.closest("tr");
+        if ($row.length && fallbackRows.indexOf($row[0]) === -1) fallbackRows.push($row[0]);
+      });
+      if (fallbackRows.length !== 1) throw new Error("Page anchor fallback is missing or ambiguous.");
+      $anchor = $j(fallbackRows[0]);
+    }
     var $body = $anchor.parent();
-    if (!anchor || $j("[id]").filter(function () { return this.id === anchorId; }).length !== 1 ||
+    if ((anchor && $j("[id]").filter(function () { return this.id === anchorId; }).length !== 1) ||
+      (!anchor && !fallbackRows) ||
       !$anchor.is("tr") || !$body.is("tbody") || !$anchor.closest("form").length) {
       throw new Error("Page anchor is not a table row inside a form.");
     }
@@ -328,6 +377,7 @@ window.IISDGenericPages = (function () {
           field.rowIds.indexOf(item.rowId) === -1) throw new Error("Configured field row is unavailable: " + item.rowId);
         field = { id: field.id, label: field.label, source: field.source,
           rowIds: [item.rowId], optional: true,
+          rowIdSuffix: field.rowIdSuffix,
           otherRowIds: field.rowIds.filter(function (rowId) { return rowId !== item.rowId; }),
           fallbackControlId: field.fallbackRowId === item.rowId ? field.fallbackControlId : undefined,
           validationKey: field.fallbackRowId === item.rowId ? field.validationKey : undefined };
@@ -346,7 +396,10 @@ window.IISDGenericPages = (function () {
       if (field.fallbackControlId) identifiers.push({ id: field.fallbackControlId, control: true, fallback: true });
       var rows = [];
       function isOtherCompositeRow($row) {
-        return field.otherRowIds && field.otherRowIds.indexOf($row.attr("id")) !== -1;
+        var id = $row.attr("id") || "";
+        return field.otherRowIds && field.otherRowIds.some(function (other) {
+          return field.rowIdSuffix ? id.slice(-other.length) === other : id === other;
+        });
       }
       function acceptRow($row, id, fallback) {
         if (fallback && rows.some(function (row) { return row[0] === $row[0]; })) return;
@@ -391,7 +444,11 @@ window.IISDGenericPages = (function () {
       }
       identifiers.forEach(function (identifier) {
         if (identifier.fallback && item.rowId && rows.length) return;
-        var matches = $j("[id]").filter(function () { return this.id === identifier.id; });
+        var matches = field.rowIdSuffix && !identifier.control
+          ? $anchor.closest("form").find("tr[id]").filter(function () {
+            return this.id.slice(-identifier.id.length) === identifier.id;
+          })
+          : $j("[id]").filter(function () { return this.id === identifier.id; });
         if (!matches.length && (field.optional || identifier.fallback || field.fallbackControlId || field.validationKey)) return;
         var $row = identifier.control ? matches.closest("tr") : matches.filter("tr");
         if (matches.length !== 1 || $row.length !== 1) {
@@ -742,6 +799,7 @@ window.IISDGenericPages = (function () {
     $j(marker).remove();
   }
 
-  return { validateCatalog: validateCatalog, fieldsForPage: fieldsForPage, parseConfig: parseConfig,
+  return { validateCatalog: validateCatalog, registrationDefinition: registrationDefinition,
+    fieldsForPage: fieldsForPage, parseConfig: parseConfig,
     exportConfig: exportConfig, importConfig: importConfig, importPreferences: importPreferences, apply: apply };
 }());

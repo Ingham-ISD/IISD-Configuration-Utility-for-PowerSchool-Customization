@@ -109,10 +109,10 @@ function editor(saved, options = {}) {
   $j("#iisd-generic-contacts-current").val(options.contacts || "");
   $j("#iisd-generic-act-current").val(options.act || "");
   const window = { confirm() { return options.confirm !== false; }, prompt() { return options.groupName === undefined ? "Test group" : options.groupName; },
-    IISDGenericRegistrations: { load($, id, definition, mappings, callback) {
+    IISDGenericRegistrations: { validateManifest() {}, load($, id, definition, mappings, callback) {
       if (options.deferPage === id) options.pendingLoads.push(callback);
       else if (options.failPage === id) callback(["Registration unavailable."], null);
-      else callback([], []);
+      else callback([], options.manifests || []);
     } } };
   const context = vm.createContext({ window, require(modules, callback) { callback($j); },
     FileReader: class {
@@ -187,6 +187,32 @@ test("sections filter pages while preserving unsaved edits and page selections",
   const saved = ui.save();
   assert.equal(saved.pages["student-two"].fields[0].mode, "hidden");
   assert.equal(saved.pages["staff-one"].fields[0].mode, "readOnly");
+});
+
+test("staff pages have independent settings and registered fields", () => {
+  const catalog = JSON.parse(fs.readFileSync(path.join(scripts, "../generic-page-catalog.json"), "utf8"));
+  const staff = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/registration_IISD_Staff_Extensions.json"), "utf8"));
+  const ui = editor(null, { catalog, manifests: [{ filename: "registration_IISD_Staff_Extensions.json", data: staff }] });
+  ui.section("staff");
+  assert.deepEqual(ui.elements["#iisd-generic-page"].children.map((option) => option.value), ["staff-new", "staff-edit"]);
+  assert.ok(ui.groupRow("Federal Ethnicity and Race"));
+  assert.ok(ui.groupRow("Address"));
+  assert.ok(ui.groupRow("Phone Numbers"));
+  assert.ok(ui.availableRow("Department"));
+  assert.ok(ui.row("Title").children[2].children[1]);
+  ui.add("Department");
+  ui.select("staff-edit");
+  assert.ok(ui.availableRow("Department"));
+  const title = ui.row("Title").children[2].children[0];
+  title.value = "readOnly";
+  ui.trigger(title, "change");
+  const saved = ui.save();
+  assert.ok(saved.pages["staff-new"].fields.some((field) => field.id === "iisd.staff.department"));
+  assert.equal(saved.pages["staff-edit"].fields.find((field) => field.id === "title").mode, "readOnly");
+  assert.equal(saved.pages["staff-edit"].fields.some((field) => field.id === "iisd.staff.department"), false);
+  ui.select("staff-new");
+  assert.ok(ui.row("Department"));
+  assert.equal(ui.row("Title").children[2].children[0].value, "readWrite");
 });
 
 test("empty sections retain global save, reset, and import actions", () => {

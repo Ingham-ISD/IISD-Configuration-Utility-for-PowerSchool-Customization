@@ -10,7 +10,8 @@ const source = fs.readFileSync(path.join(__dirname,
 
 function run(options) {
   const state = { cleanup: 0, applied: 0, errors: [] };
-  const selected = options.config || { version: 1, pages: { sample: {
+  const pageId = options.pageId || "sample";
+  const selected = options.config || { version: 1, pages: { [pageId]: {
     fields: [{ id: "field", mode: "readWrite", rowClass: "" }]
   } } };
   function $j(selector) {
@@ -29,7 +30,7 @@ function run(options) {
   }
   $j.ajax = function () {
     return { done(callback) {
-      callback({ pages: [{ id: "sample", path: "/admin/sample.html", settingsOnly: options.settingsOnly }] });
+      callback({ pages: [{ id: pageId, path: "/admin/sample.html", settingsOnly: options.settingsOnly }] });
       return this;
     }, fail() { return this; } };
   };
@@ -37,6 +38,10 @@ function run(options) {
     location: { pathname: options.unmatched ? "/other.html" : "/admin/sample.html" },
     IISDGenericPages: {
       validateCatalog() {},
+      registrationDefinition(page) {
+        return { fields: page.id.startsWith("staff-") ? [["title", "Title"]] : [],
+          studentFields: [], extensionFields: [] };
+      },
       parseConfig(value) {
         if (options.invalid) throw new Error("Invalid configuration.");
         return JSON.parse(value);
@@ -46,6 +51,7 @@ function run(options) {
     },
     IISDGenericRegistrations: {
       load($, page, definition, mappings, callback) {
+        if (options.onLoad) options.onLoad(page, definition);
         callback(options.registrationError ? ["Registration error."] : [], []);
       }
     }
@@ -64,6 +70,20 @@ test("managed pages remove unselected templates after success and when no layout
     { cleanup: 1, applied: 0, errors: [] });
   assert.deepEqual(run({ unmatched: true }), { cleanup: 0, applied: 0, errors: [] });
   assert.deepEqual(run({ settingsOnly: true }), { cleanup: 0, applied: 0, errors: [] });
+});
+
+test("staff runtime loads registrations using the selected page and native definitions", () => {
+  ["staff-new", "staff-edit"].forEach((pageId) => {
+    let loaded = false;
+    const state = run({ pageId, onLoad(page, definition) {
+      loaded = true;
+      assert.equal(page, pageId);
+      assert.equal(definition.fields[0][0], "title");
+    } });
+    assert.equal(loaded, true);
+    assert.equal(state.applied, 1);
+    assert.deepEqual(state.errors, []);
+  });
 });
 
 test("managed pages remove templates and report configuration, registration, and layout errors", () => {

@@ -493,7 +493,7 @@ require(["jquery"], function ($j) {
     $body.empty();
     $available.empty();
     $status.text("Loading registrations...");
-    window.IISDGenericRegistrations.load($j, currentPage.id, { fields: [], studentFields: [], extensionFields: [] }, [],
+    window.IISDGenericRegistrations.load($j, currentPage.id, api.registrationDefinition(currentPage), [],
       function (errors, manifests) {
         $page.prop("disabled", false);
         $section.prop("disabled", false);
@@ -688,7 +688,7 @@ require(["jquery"], function ($j) {
         var pageId = pageIds[index++];
         var page = catalog.pages.filter(function (candidate) { return candidate.id === pageId; })[0];
         if (!imported.pages[pageId].fields.length) { next(); return; }
-        window.IISDGenericRegistrations.load($j, pageId, { fields: [], studentFields: [], extensionFields: [] }, [],
+        window.IISDGenericRegistrations.load($j, pageId, api.registrationDefinition(page), [],
           function (errors, manifests) {
             if (errors.length || !manifests) { reject("Could not load registrations: " + errors.join(" ")); return; }
             try {
