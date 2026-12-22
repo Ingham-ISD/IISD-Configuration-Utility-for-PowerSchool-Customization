@@ -4,6 +4,7 @@
     {
       "id": "student-demographics",
       "label": "Student Demographics (proof of concept)",
+      "section": "student",
       "path": "/admin/students/generaldemographics.html",
       "anchorRowId": "generalDemoPageTRLastFirst",
       "defaultGroups": [
@@ -49,6 +50,7 @@
     {
       "id": "student-edittransfer1",
       "label": "Student Current Enrollment (proof of concept)",
+      "section": "student",
       "path": "/admin/students/edittransfer1.html",
       "anchorControlId": "fieldEntryDate",
       "defaultGroups": [
@@ -74,6 +76,7 @@
     {
       "id": "student-emergency",
       "label": "Student Medical Contacts (proof of concept)",
+      "section": "student",
       "path": "/admin/students/emergency.html",
       "anchorRowId": "emergencyPageTREmergContact1",
       "fields": [
@@ -92,6 +95,7 @@
     {
       "id": "student-district-home",
       "label": "Student District Home",
+      "section": "student",
       "path": "/admin/students/district/home.html",
       "settingsOnly": true,
       "fields": []

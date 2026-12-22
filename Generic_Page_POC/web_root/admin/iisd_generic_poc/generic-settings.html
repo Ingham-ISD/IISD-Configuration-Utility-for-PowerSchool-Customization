@@ -33,6 +33,66 @@
     .iisd-generic-drag-handle:active {
       cursor: grabbing;
     }
+
+    .iisd-generic-group-toggle {
+      padding: 2px 4px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-weight: bold;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .iisd-generic-group-toggle::before {
+      content: "\25BC";
+      display: inline-block;
+      margin-right: 0.5em;
+    }
+
+    .iisd-generic-group-toggle[aria-expanded="false"]::before {
+      content: "\25B6";
+    }
+
+    .iisd-generic-group-toggle:focus-visible {
+      outline: 2px solid currentColor;
+    }
+
+    .iisd-generic-group-settings[hidden],
+    table.iisd-generic-group-fields[hidden] {
+      display: none;
+    }
+
+    #iisd-generic-note {
+      position: relative;
+    }
+
+    #iisd-generic-note-toggle {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    #iisd-generic-note-toggle:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -2px;
+    }
+
+    #iisd-generic-note.iisd-generic-note-collapsed {
+      box-sizing: border-box;
+      width: 40px;
+      min-height: 40px;
+      padding: 0;
+      border: 0;
+      background-color: transparent;
+      box-shadow: none;
+    }
   </style>
 </head>
 
@@ -45,27 +105,36 @@
     <h1>Generic Page Configuration - Proof of Concept</h1>
     <p><a href="/admin/iisd_generic_poc/registrations.html">Manage plugin registrations</a></p>
     <form action="/admin/changesrecorded.white.html" method="POST" id="iisd-generic-form">
+      <div id="iisd-generic-note" class="feedback-note noteDesc">
+        <button type="button" id="iisd-generic-note-toggle" title="Toggle configuration note" aria-label="Toggle configuration note"
+          aria-expanded="true" aria-controls="iisd-generic-note-content"></button>
+        <div id="iisd-generic-note-content">
+          <p>Native fields are always included and may be hidden, but not removed. Only included fields are changed.
+            They are moved together at the page's configured anchor.
+            Existing provider fragments must supply registered controls. Test on a non-production system.</p>
+          <p>Student Demographics also selects its registered release defaults when available. Reset configuration
+            removes generic layout changes from all pages without resetting PowerSchool preferences. Known groups
+            and their fields are shown for reference; editing a reset page's layout activates it again.</p>
+          <p>Drag a field's handle to reorder it, or focus the handle and use the up and down arrow keys.</p>
+          <p>Native fields within a group can be ordered and configured separately.</p>
+          <p>Read-only and hidden are presentation options, not security controls.</p>
+        </div>
+      </div>
       <p><button type="button" id="iisd-generic-export" disabled>Export configuration</button>
         <button type="button" id="iisd-generic-import" disabled>Import configuration</button>
         <button type="button" id="iisd-generic-reset" disabled>Reset configuration</button>
         <input type="file" id="iisd-generic-import-file" accept=".json,application/json" hidden>
       </p>
-      <p>Export includes unsaved changes. Import replaces the current configuration after confirmation.</p>
       <p>
+        <label for="iisd-generic-section">Section</label>
+        <select id="iisd-generic-section" disabled>
+          <option value="student">Student</option>
+          <option value="staff">Staff</option>
+          <option value="teacher">Teacher</option>
+        </select>
         <label for="iisd-generic-page">Page</label>
         <select id="iisd-generic-page" disabled></select>
       </p>
-      <div class="feedback-note noteDesc">
-        <p>Native fields are always included and may be hidden, but not removed. Only included fields are changed.
-          They are moved together at the page's configured anchor.
-          Existing provider fragments must supply registered controls. Test on a non-production system.</p>
-        <p>Student Demographics also selects its registered release defaults when available. Reset configuration
-          removes generic layout changes from all pages without resetting PowerSchool preferences. Known groups
-          and their fields are shown for reference; editing a reset page's layout activates it again.</p>
-        <p>Drag a field's handle to reorder it, or focus the handle and use the up and down arrow keys.</p>
-        <p>Native fields within a group can be ordered and configured separately.</p>
-        <p>Read-only and hidden are presentation options, not security controls.</p>
-      </div>
       <p id="iisd-generic-status" role="status" aria-live="polite">Loading page catalog...</p>
       <fieldset id="iisd-generic-student-preferences" hidden disabled>
         <legend>PowerSchool preference settings</legend>
@@ -73,7 +142,8 @@
             ~[text:psx.htmlc.admin.identity.studentsPreferredNameDOSettings.enable_student_legal_name_fields]</label>
         </p>
         <p><label><input id="iisd-generic-contacts-disabled" type="checkbox">
-            ~[text:psx.html.admin_district.misc-district.disable_original_contact_types]</label></p>
+            ~[text:psx.html.admin_district.misc-district.disable_original_contact_types]</label>
+        </p>
       </fieldset>
       <textarea id="iisd-generic-legal-current" hidden>~[pref:PSSR_StuCoreFields_LegalNameEnabled]</textarea>
       <textarea id="iisd-generic-contacts-current" hidden>~[pref:disable_original_contact_types]</textarea>
@@ -90,7 +160,8 @@
       <h3>Included fields</h3>
       <p>Native fields cannot be removed; choose Hidden to hide them while retaining their submitted values.
         Registered fields can be removed to leave them unchanged. Assign fields to a group using the Group
-        dropdown. Reorder groups and their members with their handles.</p>
+        dropdown. Empty groups appear after a field is assigned. Select a group name to show its settings and fields.
+        Reorder groups and their members with their handles.</p>
       <p><button type="button" id="iisd-generic-add-submit" disabled>Add Submit button</button>
         <button type="button" id="iisd-generic-add-group" disabled>Add a new group</button></p>
       <table class="grid">
@@ -126,7 +197,7 @@
   <textarea id="iisd-registration-preference" hidden>~[pref:iisd_registration_index]</textarea>
   <script src="/admin/iisd_generic_poc/scripts/registrations.js?v=0.1.3"></script>
   <script src="/admin/iisd_generic_poc/scripts/generic-pages.js?v=0.1.10"></script>
-  <script src="/admin/iisd_generic_poc/scripts/generic-settings.js?v=0.1.10"></script>
+  <script src="/admin/iisd_generic_poc/scripts/generic-settings.js?v=0.1.16"></script>
   ~[wc:admin_footer_css]
 </body>
 

@@ -49,6 +49,11 @@ function editor(saved, options = {}) {
     }
     text(value) { this[0].textContent = value; return this; }
     addClass() { return this; }
+    toggleClass(name, enabled) {
+      this[0].classes = this[0].classes || {};
+      this[0].classes[name] = enabled;
+      return this;
+    }
     on(name, callback) { this[0].events[name] = callback; return this; }
     append(...children) {
       children.forEach((child) => {
@@ -58,7 +63,11 @@ function editor(saved, options = {}) {
       });
       return this;
     }
-    empty() { this[0].children = []; return this; }
+    empty() {
+      this[0].children = [];
+      if (this[0].tag === "select") this[0].value = "";
+      return this;
+    }
     find(selector) {
       if (selector === ":input") return new Wrapper(new Element("input"));
       throw new Error("Unexpected find");
@@ -68,17 +77,18 @@ function editor(saved, options = {}) {
   function $j(selector) {
     if (selector instanceof Element) return new Wrapper(selector);
     if (selector.startsWith("<")) return new Wrapper(new Element(selector.slice(1, -1)));
-    if (!elements[selector]) elements[selector] = new Element(selector === "#iisd-generic-page" ? "select" : "div");
+    if (!elements[selector]) elements[selector] = new Element(
+      ["#iisd-generic-page", "#iisd-generic-section"].includes(selector) ? "select" : "div");
     return new Wrapper(elements[selector]);
   }
-  const page = (id) => ({ id, label: id, path: "/admin/" + id + ".html", anchorRowId: "anchor",
+  const page = (id) => ({ id, label: id, section: "student", path: "/admin/" + id + ".html", anchorRowId: "anchor",
     fields: [{ id: "first", label: "First",
       rowIds: options.composite ? ["firstRow", "anotherFirstRow"] : ["firstRow"],
       rowLabels: options.composite ? ["First part", "Another part"] : ["First"] },
       { id: "second", label: "Second", rowIds: ["secondRow"] },
       { id: "third", label: "Third", rowIds: ["thirdRow"] }] });
   const firstPage = options.district ? { id: "student-district-home", label: "District Home",
-    path: "/admin/students/district/home.html", settingsOnly: true, fields: [] } :
+    section: "student", path: "/admin/students/district/home.html", settingsOnly: true, fields: [] } :
     page(options.demographics ? "student-demographics" : options.transfer ? "student-edittransfer1" : "one");
   if (options.demographics) firstPage.fields.push(
     { id: "LegalName", label: "Legal Name", controlId: "legalName" },
@@ -99,7 +109,11 @@ function editor(saved, options = {}) {
   $j("#iisd-generic-contacts-current").val(options.contacts || "");
   $j("#iisd-generic-act-current").val(options.act || "");
   const window = { confirm() { return options.confirm !== false; }, prompt() { return options.groupName === undefined ? "Test group" : options.groupName; },
-    IISDGenericRegistrations: { load($, id, definition, mappings, callback) { callback([], []); } } };
+    IISDGenericRegistrations: { load($, id, definition, mappings, callback) {
+      if (options.deferPage === id) options.pendingLoads.push(callback);
+      else if (options.failPage === id) callback(["Registration unavailable."], null);
+      else callback([], []);
+    } } };
   const context = vm.createContext({ window, require(modules, callback) { callback($j); },
     FileReader: class {
       readAsText(file) { this.result = file.contents; this.onload(); }
@@ -133,14 +147,119 @@ function editor(saved, options = {}) {
     elements["#iisd-generic-page"].value = id;
     trigger(elements["#iisd-generic-page"], "change");
   };
+  const section = (id) => {
+    elements["#iisd-generic-section"].value = id;
+    trigger(elements["#iisd-generic-section"], "change");
+  };
   const importSettings = (settings) => {
     const file = elements["#iisd-generic-import-file"];
     file.files = [{ contents: window.IISDGenericPages.exportConfig(settings) }];
     trigger(file, "change");
   };
   const order = () => body.children.map((item) => item.children[1].textContent.split(" (")[0]);
-  return { body, available, row, groupRow, availableRow, remove, add, trigger, save, select, importSettings, order, elements };
+  return { body, available, row, groupRow, availableRow, remove, add, trigger, save, select, section,
+    importSettings, order, elements };
 }
+
+test("sections filter pages while preserving unsaved edits and page selections", () => {
+  const makePage = (id, section) => ({ id, section, label: id, path: "/admin/" + id + ".html",
+    anchorRowId: "anchor", fields: [{ id: "first", label: "First", rowIds: ["firstRow"] }] });
+  const catalog = { version: 1, pages: [makePage("student-one", "student"), makePage("student-two", "student"),
+    makePage("staff-one", "staff"), makePage("teacher-one", "teacher")] };
+  const ui = editor(null, { catalog });
+  const options = () => ui.elements["#iisd-generic-page"].children.map((option) => option.value);
+  assert.deepEqual(options(), ["student-one", "student-two"]);
+  ui.select("student-two");
+  const studentAccess = ui.row("First").children[2].children[0];
+  studentAccess.value = "hidden";
+  ui.trigger(studentAccess, "change");
+  ui.section("staff");
+  assert.deepEqual(options(), ["staff-one"]);
+  assert.equal(ui.elements["#iisd-generic-page"].value, "staff-one");
+  const staffAccess = ui.row("First").children[2].children[0];
+  staffAccess.value = "readOnly";
+  ui.trigger(staffAccess, "change");
+  ui.section("teacher");
+  assert.deepEqual(options(), ["teacher-one"]);
+  ui.section("student");
+  assert.equal(ui.elements["#iisd-generic-page"].value, "student-two");
+  assert.equal(ui.row("First").children[2].children[0].value, "hidden");
+  const saved = ui.save();
+  assert.equal(saved.pages["student-two"].fields[0].mode, "hidden");
+  assert.equal(saved.pages["staff-one"].fields[0].mode, "readOnly");
+});
+
+test("empty sections retain global save, reset, and import actions", () => {
+  const ui = editor();
+  const access = ui.row("First").children[2].children[0];
+  access.value = "hidden";
+  ui.trigger(access, "change");
+  ui.section("staff");
+  assert.equal(ui.elements["#iisd-generic-page"].properties.disabled, true);
+  assert.deepEqual(ui.elements["#iisd-generic-page"].children, []);
+  assert.match(ui.elements["#iisd-generic-status"].textContent, /No pages available/);
+  assert.equal(ui.elements["#iisd-generic-save"].properties.disabled, false);
+  assert.equal(ui.elements["#iisd-generic-add-group"].properties.disabled, true);
+  const saved = ui.save();
+  assert.equal(saved.pages.one.fields[0].mode, "hidden");
+  ui.trigger(ui.elements["#iisd-generic-reset"], "click");
+  assert.match(ui.elements["#iisd-generic-status"].textContent, /Configuration reset.*No pages available/);
+  ui.importSettings(saved);
+  assert.match(ui.elements["#iisd-generic-status"].textContent, /Configuration imported.*No pages available/);
+  ui.section("student");
+  assert.equal(ui.row("First").children[2].children[0].value, "hidden");
+});
+
+test("section and page selectors are disabled while registrations load", () => {
+  const options = { deferPage: "two", pendingLoads: [] };
+  const ui = editor(null, options);
+  ui.select("two");
+  assert.equal(ui.elements["#iisd-generic-section"].properties.disabled, true);
+  assert.equal(ui.elements["#iisd-generic-page"].properties.disabled, true);
+  options.pendingLoads[0]([], []);
+  assert.equal(ui.elements["#iisd-generic-section"].properties.disabled, false);
+  assert.equal(ui.elements["#iisd-generic-page"].properties.disabled, false);
+  assert.ok(ui.row("First"));
+});
+
+test("failed import from an empty section keeps the section usable", () => {
+  const options = {};
+  const ui = editor(null, options);
+  const saved = ui.save();
+  ui.section("teacher");
+  options.failPage = "one";
+  ui.importSettings(saved);
+  assert.match(ui.elements["#iisd-generic-status"].textContent, /Import failed: Could not load registrations/);
+  assert.equal(ui.elements["#iisd-generic-page"].properties.disabled, true);
+  assert.equal(ui.elements["#iisd-generic-section"].properties.disabled, false);
+  ui.section("student");
+  assert.ok(ui.row("First"));
+});
+
+test("catalog pages must specify a supported section", () => {
+  const catalog = { version: 1, pages: [{ id: "one", label: "One", path: "/admin/one.html",
+    anchorRowId: "anchor", fields: [] }] };
+  const ui = editor(null, { catalog });
+  assert.match(ui.elements["#iisd-generic-status"].textContent, /Invalid section on page one/);
+  assert.equal(ui.elements["#iisd-generic-save"].properties.disabled, true);
+});
+
+test("configuration note collapses and expands from its icon button", () => {
+  const html = fs.readFileSync(path.join(scripts, "../generic-settings.html"), "utf8");
+  assert.match(html, /id="iisd-generic-note-toggle"[^>]*aria-label="Toggle configuration note"\s+aria-expanded="true" aria-controls="iisd-generic-note-content"/);
+  const page = editor();
+  const button = page.elements["#iisd-generic-note-toggle"];
+  const content = page.elements["#iisd-generic-note-content"];
+  const note = page.elements["#iisd-generic-note"];
+  page.trigger(button, "click");
+  assert.equal(content.properties.hidden, true);
+  assert.equal(button.attributes["aria-expanded"], "false");
+  assert.equal(note.classes["iisd-generic-note-collapsed"], true);
+  page.trigger(button, "click");
+  assert.equal(content.properties.hidden, false);
+  assert.equal(button.attributes["aria-expanded"], "true");
+  assert.equal(note.classes["iisd-generic-note-collapsed"], false);
+});
 
 test("native fields are always included while registered fields remain removable", () => {
   const initial = editor();
@@ -331,12 +450,88 @@ test("older whole-field settings expand without losing their access, group, or s
   assert.equal(ui.groupRow("Group").children[1].children[2].children[1].children.length, 2);
 });
 
+test("group headers toggle settings and members together, initially collapsed", () => {
+  const ui = editor(null, { release: true });
+  let group = ui.groupRow("Identity");
+  let title = group.children[1].children[0];
+  let settings = group.children[1].children[1];
+  let table = group.children[1].children[2];
+  assert.equal(title.attributes["aria-expanded"], "false");
+  assert.equal(title.attributes["aria-controls"], settings.attributes.id + " " + table.attributes.id);
+  assert.equal(settings.tag, "div");
+  assert.equal(settings.properties.hidden, true);
+  assert.equal(table.properties.hidden, true);
+
+  ui.trigger(title, "click");
+  assert.equal(title.attributes["aria-expanded"], "true");
+  assert.equal(settings.properties.hidden, false);
+  assert.equal(table.properties.hidden, false);
+  ui.trigger(group.children[0].children[0], "keydown",
+    { key: "ArrowDown", preventDefault() {} });
+  group = ui.groupRow("Identity");
+  title = group.children[1].children[0];
+  settings = group.children[1].children[1];
+  table = group.children[1].children[2];
+  assert.equal(title.attributes["aria-expanded"], "true");
+  assert.equal(settings.properties.hidden, false);
+  assert.equal(table.properties.hidden, false);
+
+  ui.trigger(title, "click");
+  assert.equal(title.attributes["aria-expanded"], "false");
+  assert.equal(settings.properties.hidden, true);
+  assert.equal(table.properties.hidden, true);
+  assert.equal(ui.save().pages.one.groups[0].label, "Identity");
+});
+
+test("moving a field into a collapsed group focuses its header", () => {
+  const ui = editor(null, { release: true });
+  const select = ui.row("Second").children[3].children[0];
+  select.value = "identity";
+  ui.trigger(select, "change");
+  const group = ui.groupRow("Identity");
+  assert.equal(group.children[1].children[0].attributes["aria-expanded"], "false");
+  assert.equal(group.children[1].children[0].focused, true);
+  assert.equal(group.children[1].children[1].properties.hidden, true);
+  assert.equal(group.children[1].children[2].properties.hidden, true);
+});
+
+test("empty groups stay available and reappear when a field is included", () => {
+  const ui = editor();
+  ui.trigger(ui.elements["#iisd-generic-add-group"], "click");
+  const firstGroup = ui.row("First").children[3].children[0];
+  const id = firstGroup.children[1].value;
+  assert.equal(ui.groupRow("Test group"), undefined);
+  firstGroup.value = id;
+  ui.trigger(firstGroup, "change");
+  assert.ok(ui.groupRow("Test group"));
+
+  const groupedFirst = ui.row("First").children[3].children[0];
+  groupedFirst.value = "";
+  ui.trigger(groupedFirst, "change");
+  assert.equal(ui.groupRow("Test group"), undefined);
+  assert.equal(ui.save().pages.one.groups[0].id, id);
+
+  ui.add("Registered");
+  const registeredGroup = ui.row("Registered").children[3].children[0];
+  registeredGroup.value = id;
+  ui.trigger(registeredGroup, "change");
+  const access = ui.row("Registered").children[2].children[0];
+  access.value = "hidden";
+  ui.trigger(access, "change");
+  assert.ok(ui.groupRow("Test group"));
+  ui.remove("Registered");
+  assert.equal(ui.groupRow("Test group"), undefined);
+  ui.add("Registered");
+  assert.ok(ui.groupRow("Test group"));
+  assert.equal(ui.groupRow("Test group").children[1].children[0].focused, true);
+});
+
 test("groups show members in a child table and support ordering, ungrouping and removal", () => {
   const ui = editor();
   ui.trigger(ui.elements["#iisd-generic-add-group"], "click");
   let group = ui.groupRow("Test group");
-  assert.ok(group);
-  assert.equal(group.children[0].children[0].properties.disabled, true);
+  assert.equal(group, undefined);
+  assert.match(ui.elements["#iisd-generic-status"].textContent, /Assign a field/);
   const setGroup = (label, id) => {
     const select = ui.row(label).children[3].children[0];
     select.value = id;
@@ -364,7 +559,8 @@ test("groups show members in a child table and support ordering, ungrouping and 
   assert.equal(ui.row("First").children[3].children[0].value, "");
   group = ui.groupRow("Test group");
   const settings = group.children[1].children[1];
-  const remove = settings.children[5];
+  ui.trigger(group.children[1].children[0], "click");
+  const remove = settings.children[4];
   ui.trigger(remove, "click");
   saved = ui.save();
   assert.equal(saved.pages.one.groups, undefined);
@@ -387,15 +583,15 @@ test("PowerSchool preference changes are submitted only when changed", () => {
   assert.equal(ui.elements["#iisd-generic-contacts-value"].properties.disabled, true);
   const legal = ui.elements["#iisd-generic-legal-enabled"];
   const contacts = ui.elements["#iisd-generic-contacts-disabled"];
+  const legalAccess = ui.row("Legal Name").children[2].children[0];
+  legalAccess.value = "hidden";
+  ui.trigger(legalAccess, "change");
   legal.checked = false;
   contacts.checked = true;
   ui.trigger(legal, "change");
   ui.trigger(contacts, "change");
-  assert.equal(ui.row("Legal Name").children[4].textContent, "Always included");
-  assert.equal(ui.row("Legacy Guardianship").children[4].textContent, "Always included");
-  const legalAccess = ui.row("Legal Name").children[2].children[0];
-  legalAccess.value = "hidden";
-  ui.trigger(legalAccess, "change");
+  assert.equal(ui.row("Legal Name"), undefined);
+  assert.equal(ui.row("Legacy Guardianship"), undefined);
   ui.select("two");
   assert.equal(ui.save().pages["student-demographics"].fields.find((field) => field.id === "LegalName").mode, "hidden");
   assert.equal(ui.elements["#iisd-generic-legal-value"].properties.disabled, false);
@@ -406,6 +602,73 @@ test("PowerSchool preference changes are submitted only when changed", () => {
   ui.trigger(legal, "change");
   ui.save();
   assert.equal(ui.elements["#iisd-generic-legal-value"].properties.disabled, true);
+});
+
+test("demographics preferences hide unavailable fields and restore their settings", () => {
+  const catalog = JSON.parse(fs.readFileSync(path.join(scripts, "../generic-page-catalog.json"), "utf8"));
+  const ui = editor(null, { catalog, legal: "0", contacts: "1" });
+  const legal = ui.elements["#iisd-generic-legal-enabled"];
+  const contacts = ui.elements["#iisd-generic-contacts-disabled"];
+  assert.equal(ui.row("Legal Name"), undefined);
+  assert.equal(ui.row("Guardian Email"), undefined);
+  assert.equal(ui.row("Father"), undefined);
+  assert.equal(ui.groupRow("Legacy Guardianship"), undefined);
+  assert.ok(ui.row("DOB"));
+
+  legal.checked = true;
+  contacts.checked = false;
+  ui.trigger(legal, "change");
+  ui.trigger(contacts, "change");
+  assert.ok(ui.row("Legal Name"));
+  assert.ok(ui.row("Guardian Email"));
+  assert.ok(ui.row("Father"));
+  assert.ok(ui.groupRow("Legacy Guardianship"));
+  const access = ui.row("Father").children[2].children[0];
+  access.value = "readOnly";
+  ui.trigger(access, "change");
+
+  legal.checked = false;
+  contacts.checked = true;
+  ui.trigger(legal, "change");
+  ui.trigger(contacts, "change");
+  assert.equal(ui.row("Legal Name"), undefined);
+  assert.equal(ui.groupRow("Legacy Guardianship"), undefined);
+  const savedFather = ui.save().pages["student-demographics"].fields
+    .find((field) => field.id === "OldGuardianship" && field.rowId === "generalDemoPageTRFather");
+  assert.equal(savedFather.mode, "readOnly");
+  assert.equal(savedFather.groupId, "group-oldguardianship");
+  contacts.checked = false;
+  ui.trigger(contacts, "change");
+  assert.equal(ui.row("Father").children[2].children[0].value, "readOnly");
+});
+
+test("ordering skips unavailable fields without removing their saved configuration", () => {
+  const ui = editor(null, { demographics: true, legal: "0", contacts: "1" });
+  const before = ui.save().pages["student-demographics"].fields;
+  const second = ui.row("Second").children[0].children[0];
+  ui.trigger(second, "keydown", { key: "ArrowUp", preventDefault() {} });
+  const after = ui.save().pages["student-demographics"].fields;
+  assert.deepEqual(after.map((field) => field.id), ["second", "first", "third", "LegalName", "OldGuardianship"]);
+  assert.deepEqual(after.filter((field) => ["LegalName", "OldGuardianship"].includes(field.id)),
+    before.filter((field) => ["LegalName", "OldGuardianship"].includes(field.id)));
+});
+
+test("reordering a group skips unavailable members and preserves their settings", () => {
+  const saved = { version: 1, pages: { "student-demographics": {
+    groups: [{ id: "g", label: "Group", headerMode: "new", layout: "vertical" }],
+    fields: [
+      { id: "first", mode: "readWrite", rowClass: "", groupId: "g" },
+      { id: "OldGuardianship", mode: "readOnly", rowClass: "", groupId: "g" },
+      { id: "second", mode: "readWrite", rowClass: "", groupId: "g" }
+    ]
+  } } };
+  const ui = editor(saved, { demographics: true, contacts: "1" });
+  ui.trigger(ui.row("Second").children[0].children[0], "keydown",
+    { key: "ArrowUp", preventDefault() {} });
+  const fields = ui.save().pages["student-demographics"].fields;
+  assert.deepEqual(fields.slice(0, 3).map((field) => field.id), ["second", "OldGuardianship", "first"]);
+  assert.equal(fields[1].mode, "readOnly");
+  assert.equal(fields[1].groupId, "g");
 });
 
 test("configuration reset clears all page layouts and remains native across visits, reloads and imports", () => {
@@ -477,7 +740,9 @@ test("existing pages load catalog groups while preserving saved field assignment
   } } };
   const check = (ui) => {
     assert.ok(ui.groupRow("My Address"));
-    assert.ok(ui.groupRow("Phone Numbers"));
+    assert.equal(ui.groupRow("Phone Numbers"), undefined);
+    assert.ok(ui.row("Home Phone").children[3].children[0].children
+      .some((option) => option.textContent === "Phone Numbers"));
     assert.ok(ui.groupRow("Federal Ethnicity and Race"));
     assert.equal(ui.row("Home Street / Apartment").children[3].children[0].value, "");
     assert.equal(ui.row("Home Phone").children[3].children[0].value, "custom");
@@ -496,8 +761,10 @@ test("existing pages load catalog groups while preserving saved field assignment
 test("removed default groups stay removed while new catalog groups still load", () => {
   const catalog = JSON.parse(fs.readFileSync(path.join(scripts, "../generic-page-catalog.json"), "utf8"));
   const ui = editor(null, { catalog });
-  const settings = ui.groupRow("Home Address").children[1].children[1];
-  ui.trigger(settings.children[5], "click");
+  const group = ui.groupRow("Home Address");
+  ui.trigger(group.children[1].children[0], "click");
+  const settings = group.children[1].children[1];
+  ui.trigger(settings.children[4], "click");
   const saved = ui.save();
   const reloaded = editor(saved, { catalog });
   assert.equal(reloaded.groupRow("Home Address"), undefined);
@@ -506,7 +773,9 @@ test("removed default groups stay removed while new catalog groups still load", 
   updated.pages[0].defaultGroups.push({ id: "new-group", label: "New catalog group",
     headerMode: "new", layout: "vertical" });
   const withNewGroup = editor(saved, { catalog: updated });
-  assert.ok(withNewGroup.groupRow("New catalog group"));
+  assert.equal(withNewGroup.groupRow("New catalog group"), undefined);
+  assert.ok(withNewGroup.row("Home Street / Apartment").children[3].children[0].children
+    .some((option) => option.value === "new-group"));
   assert.equal(withNewGroup.groupRow("Home Address"), undefined);
 });
 
@@ -572,16 +841,20 @@ test("reset displays catalog groups and row members without activating a layout"
   assert.equal(edited.fields.filter((field) => field.id === "first").length, 2);
 });
 
-test("reset displays every cataloged student demographics group and native member", () => {
+test("reset displays cataloged student demographics groups with native members", () => {
   const catalog = JSON.parse(fs.readFileSync(path.join(scripts, "../generic-page-catalog.json"), "utf8"));
   const page = catalog.pages.find((item) => item.id === "student-demographics");
   const ui = editor(null, { catalog });
   ui.trigger(ui.elements["#iisd-generic-reset"], "click");
   page.defaultGroups.forEach((group) => {
-    const members = ui.groupRow(group.label).children[1].children[2].children[1].children;
     const expected = page.fields.filter((field) => field.defaultGroupId === group.id)
       .flatMap((field) => field.rowIds && field.rowIds.length > 1
         ? field.rowLabels : [field.label]);
+    if (!expected.length) {
+      assert.equal(ui.groupRow(group.label), undefined);
+      return;
+    }
+    const members = ui.groupRow(group.label).children[1].children[2].children[1].children;
     assert.deepEqual(members.map((row) => row.children[1].textContent.split(" (")[0]), expected);
   });
   assert.deepEqual(ui.save().pages["student-demographics"], { fields: [], nativeDefault: true });
