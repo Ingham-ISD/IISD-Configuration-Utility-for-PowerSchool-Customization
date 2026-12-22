@@ -15,6 +15,19 @@ test("settings page loads the saved preference into the submitted configuration"
   assert.doesNotMatch(html, /<th[^>]*>Row class<\/th>/);
 });
 
+test("POC navigation links to generic settings with its packaged message key", () => {
+  const root = path.join(__dirname, "..");
+  const catalog = JSON.parse(fs.readFileSync(path.join(root, "pagecataloging/iisdGenericPagePOC.json"), "utf8"));
+  const messages = fs.readFileSync(path.join(root, "MessageKeys/iisd_generic_poc.US_en.properties"), "utf8");
+  assert.equal(catalog.pages.length, 1);
+  const page = catalog.pages[0];
+  assert.equal(page.parentHTMLID, "navSystemManagementCustomizations");
+  assert.equal(page.pageURL, "/admin/iisd_generic_poc/generic-settings.html");
+  assert.equal(page.districtLevelContext, 0);
+  assert.ok(messages.split(/\r?\n/).some((line) => line.startsWith(page.title + "=") && line.length > page.title.length + 1));
+  assert.ok(fs.existsSync(path.join(root, "web_root", page.pageURL)));
+});
+
 function editor(saved, options = {}) {
   class Element {
     constructor(tag) {

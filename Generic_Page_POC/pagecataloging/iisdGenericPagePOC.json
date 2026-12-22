@@ -1,0 +1,13 @@
+{
+  "pages": [
+    {
+      "htmlID": "iisd-generic-poc-settings",
+      "title": "iisd_generic_poc.pagecataloging.settings",
+      "sortOrder": 9002,
+      "pageURL": "/admin/iisd_generic_poc/generic-settings.html",
+      "districtLevelContext": 0,
+      "version": "0.1.12",
+      "parentHTMLID": "navSystemManagementCustomizations"
+    }
+  ]
+}
