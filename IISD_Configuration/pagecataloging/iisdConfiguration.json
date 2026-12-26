@@ -1,86 +1,13 @@
 {
   "pages": [
     {
-      "htmlID": "navIISDConfigSettingsAdmin",
-      "title": "iisd_configuration.pagecataloging.settingsAdmin",
-      "sortOrder": 9000,
-      "version": "26.12.163",
-      "parentHTMLID": "navSystemManagementCustomizations",
-      "children": [
-        {
-          "htmlID": "iisd-config-registrations",
-          "title": "iisd_configuration.pagecataloging.registrations",
-          "sortOrder": 5,
-          "pageURL": "/admin/iisd_configuration/registrations.html",
-          "districtLevelContext": 0,
-          "version": "26.12.163"
-        },
-        {
-          "htmlID": "iisd-config-settings-staff-demographics",
-          "title": "iisd_configuration.pagecataloging.staff_demographics",
-          "sortOrder": 10,
-          "pageURL": "/admin/iisd_configuration/adminportal/settings_staff_demographics.html",
-          "districtLevelContext": 0,
-          "version": "26.12.163"
-        },
-        {
-          "htmlID": "iisd-config-settings-student-demographics",
-          "title": "iisd_configuration.pagecataloging.student_demographics",
-          "sortOrder": 20,
-          "pageURL": "/admin/iisd_configuration/adminportal/settings_student_demographics.html",
-          "districtLevelContext": 0,
-          "version": "26.12.163"
-        },
-        {
-          "htmlID": "iisd-config-settings-student-edittransfer1",
-          "title": "iisd_configuration.pagecataloging.student_edittransfer1",
-          "sortOrder": 30,
-          "pageURL": "/admin/iisd_configuration/adminportal/settings_student_edittransfer1.html",
-          "districtLevelContext": 0,
-          "version": "26.12.163"
-        },
-        {
-          "htmlID": "iisd-config-settings-student-emergency",
-          "title": "iisd_configuration.pagecataloging.student_emergency",
-          "sortOrder": 40,
-          "pageURL": "/admin/iisd_configuration/adminportal/settings_student_emergency.html",
-          "districtLevelContext": 0,
-          "version": "26.12.163"
-        },
-        {
-          "htmlID": "iisd-config-settings-student-district-home",
-          "title": "iisd_configuration.pagecataloging.student_district_home",
-          "sortOrder": 50,
-          "pageURL": "/admin/iisd_configuration/adminportal/settings_student_district_home.html",
-          "districtLevelContext": 0,
-          "version": "26.12.163"
-        }
-      ]
-    },
-    {
-      "htmlID": "navIISDConfigSettingsTeacher",
-      "title": "iisd_configuration.pagecataloging.settingsTeacher",
-      "sortOrder": 9001,
-      "version": "26.12.163",
-      "parentHTMLID": "navSystemManagementCustomizations",
-      "children": [
-        {
-          "htmlID": "iisd-config-settings-teacher-student-demo",
-          "title": "iisd_configuration.pagecataloging.teacher_student_demo",
-          "sortOrder": 20,
-          "pageURL": "/admin/iisd_configuration/teacherportal/settings_student_demo.html",
-          "districtLevelContext": 0,
-          "version": "26.12.163"
-        },
-        {
-          "htmlID": "iisd-config-settings-teacher-student-504",
-          "title": "iisd_configuration.pagecataloging.teacher_student_504",
-          "sortOrder": 21,
-          "pageURL": "/admin/iisd_configuration/teacherportal/settings_student_504.html",
-          "districtLevelContext": 0,
-          "version": "26.12.169"
-        }
-      ]
+      "htmlID": "iisd-configuration-settings",
+      "title": "iisd_configuration.pagecataloging.settings",
+      "sortOrder": 9002,
+      "pageURL": "/admin/iisd_configuration/generic-settings.html",
+      "districtLevelContext": 0,
+      "version": "26.12.172",
+      "parentHTMLID": "navSystemManagementCustomizations"
     }
   ]
 }

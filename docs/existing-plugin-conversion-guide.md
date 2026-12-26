@@ -8,7 +8,7 @@ For a complete working-format example of the files and JSON, see [Create a plugi
 
 1. Keep a copy of the current plugin package, source, version, registration metadata if any, and district configuration. Follow your district's backup and recovery process for the data.
 2. List the pages your plugin changes, its schema and field names, PowerSchool control bindings, scripts, IDs, labels, permissions, and any existing custom groups.
-3. Identify which fields IISD Configuration should manage and which features should remain entirely under your plugin's control. IISD Configuration supports student Demographics, Edit Current Enrollment, and Medical Contacts pages, plus the New Staff Member and Staff Demographics pages.
+3. Identify which fields IISD Configuration should manage and which features should remain entirely under your plugin's control. It supports student Demographics, Edit Current Enrollment, and Medical Contacts; New Staff Member and Staff Demographics; and Teacher Student Demographics and 504.
 4. Record the extension's `<extensionname>`, each `extendedTable`'s `coreTable` and `dbTableName`, and the exact field names. These are not always the same names.
 
 Do **not** rename, recreate, move ownership of, uninstall, or drop an existing schema or field just to integrate with IISD Configuration. Such changes can affect existing records. Plan any schema migration or plugin upgrade separately with the district and PowerSchool, and verify data preservation and rollback in test first.
@@ -59,9 +59,9 @@ The optional [Registration Builder](../RegistrationBuilder/README.md) can genera
 
 1. Build your plugin ZIP with `plugin.xml`, `user_schema_root` when applicable, and `web_root` at the ZIP root. Keep unrelated features in your plugin's package.
 2. Ask the IISD Configuration administrator to install and enable the compatible plugin versions in test. The main plugin and providers must use the shared `iisd-extension-templates` cleanup contract together; older ID-only template tables are not cleaned up by the current runtime.
-3. Ask the administrator to open **IISD Config Settings > Plugin Registrations**, browse or enter your exact registration filename, add it, and save. Your plugin should not ship a replacement for the shared index.
+3. Ask the administrator to open **IISD Configuration > Plugin Registrations**, browse or enter your exact registration filename, add it, and save. Your plugin should not ship a replacement for the shared index.
 4. Verify the registration remains selected after reloading. Existing saved layouts are not automatically expanded when your plugin is installed.
-5. In the relevant IISD Configuration settings page, add the desired fields from the available catalog, set their access and order, and save. Adding a provider-group field creates its group; the provider's layout is displayed and locked.
+5. In IISD Configuration, select the relevant Section and Page, add the desired fields from Available fields, set their access and order, and save. Adding a provider-group field creates its group; the provider's layout is displayed and locked. Save after changing registrations to refresh the teacher snapshot.
 
 <!--
 ![Plugin Registrations page with a registration selected](screenshots/plugin-registrations.png)

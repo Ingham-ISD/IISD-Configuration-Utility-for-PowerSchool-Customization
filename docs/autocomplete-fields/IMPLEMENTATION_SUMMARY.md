@@ -1,5 +1,7 @@
 # jQuery UI Autocomplete Implementation Summary
 
+> Historical: this describes the retired staff-specific implementation. See [current staff CodeSet guidance](../faculty_demographics/field-mappings-and-runtime.md#codeset-backed-fields).
+
 ## Overview
 The faculty edit/new page has been updated to replace static dropdowns with searchable autocomplete text fields. The configuration page now includes a new column to allow administrators to specify whether each field should accept free-form values or be restricted to CodeSet values only.
 

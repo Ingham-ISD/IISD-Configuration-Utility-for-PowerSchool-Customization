@@ -4,32 +4,17 @@ var root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullNam
 var footer = fso.OpenTextFile(fso.BuildPath(root,
   "IISD_Student_Extensions\\web_root\\admin\\students\\district\\home.iisd_student_extensions.content.footer.txt"), 1).ReadAll();
 var settings = fso.OpenTextFile(fso.BuildPath(root,
-  "IISD_Configuration\\web_root\\admin\\iisd_configuration\\adminportal\\settings_student_district_home.html"), 1).ReadAll();
+  "IISD_Configuration\\web_root\\admin\\iisd_configuration\\generic-settings.html"), 1).ReadAll();
 var catalog = fso.OpenTextFile(fso.BuildPath(root,
-  "IISD_Configuration\\pagecataloging\\iisdConfiguration.json"), 1).ReadAll();
+  "IISD_Configuration\\web_root\\admin\\iisd_configuration\\generic-page-catalog.json"), 1).ReadAll();
 var script = footer.substring(footer.indexOf("<script>") + 8, footer.indexOf("</script>"));
-var settingsScript = settings.substring(settings.indexOf("<script>") + 8, settings.indexOf("</script>"));
 new Function(script);
-new Function(settingsScript);
 function assert(value, message) { if (!value) throw new Error(message); }
 
 assert(settings.indexOf('name="[pref]iisd_student_district_home_act_writing"') !== -1 &&
-  settings.indexOf("Should ACT Writing be added?") !== -1 &&
-  settings.indexOf("Yes applies the current ACT/LEP/ESL field layout; No leaves") !== -1 &&
-  catalog.indexOf("/admin/iisd_configuration/adminportal/settings_student_district_home.html") !== -1,
+  catalog.indexOf('"id": "student-district-home"') !== -1 &&
+  catalog.indexOf('"settingsOnly": true') !== -1,
   "Expose the district-home ACT Writing setting in the configuration menu");
-function selectedSetting(savedValue) {
-  var setting = { value: "false" };
-  var saved = { value: savedValue };
-  new Function("document", settingsScript)({
-    getElementById: function (id) {
-      return id === "saved-act-writing-setting" ? saved : setting;
-    }
-  });
-  return setting.value;
-}
-assert(selectedSetting("") === "true" && selectedSetting("false") === "false",
-  "Default ACT Writing to enabled and restore a saved disabled value");
 
 var inputs = [];
 function $j(selector) {

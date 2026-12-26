@@ -1,0 +1,657 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Generic page runtime tests</title>
+<pre id="result">Loading...</pre>
+<div id="fixture"></div>
+<script src="../../IISD_Configuration/web_root/admin/iisd_configuration/scripts/generic-pages.js"></script>
+<script src="../../IISD_Configuration/web_root/admin/iisd_configuration/scripts/group-layout.js"></script>
+<script>
+(function () {
+  "use strict";
+  var result = document.getElementById("result");
+  var jquery = new URLSearchParams(window.location.search).get("jquery");
+  if (!jquery || jquery.charAt(0) !== "/" || new URL(jquery, window.location.href).origin !== window.location.origin) {
+    result.textContent = "Supply a same-origin jQuery path using ?jquery=/path/to/jquery.js";
+    return;
+  }
+  var script = document.createElement("script");
+  script.src = jquery;
+  script.onerror = function () { result.textContent = "Could not load jQuery."; };
+  script.onload = function () {
+    try {
+      var $j = window.jQuery;
+      var api = window.IISDGenericPages;
+      var fixture = document.getElementById("fixture");
+      function assert(condition, message) { if (!condition) throw new Error(message); }
+      fixture.innerHTML = '<form><table><tbody>' +
+        '<tr id="anchor"><td><input name="name" value="Example"></td></tr>' +
+        '<tr id="selectRow"><td><select name="choice"><option value="a">A</option><option value="b">B</option></select></td></tr>' +
+        '<tr id="legalRow"><td><input id="legalControl" name="legal" value="Legal"></td></tr>' +
+        '<tr id="radioRow"><td><input type="radio" name="radio" value="a" checked>' +
+        '<input type="radio" name="radio" value="b"></td></tr></tbody></table></form>' +
+        '<table class="iisd-extension-templates" style="display:none"><tbody>' +
+        '<tr id="extensionRow"><td><input name="extension" value="Extension"></td></tr>' +
+        '<tr id="duplicateRow"><td><input name="name" value="Duplicate"></td></tr>' +
+        '<tr id="unresolvedRow"><td><input name="[Students.Extension]field"></td></tr></tbody></table>';
+      var page = { anchorRowId: "anchor" };
+      var fields = [
+        { id: "anchor", rowIds: ["anchor"], source: "native" },
+        { id: "select", rowIds: ["selectRow"], source: "native" },
+        { id: "legal", controlId: "legalControl", source: "native" },
+        { id: "radio", rowIds: ["radioRow"], source: "native" },
+        { id: "extension", rowIds: ["extensionRow"], source: "registered", kind: "extension" },
+        { id: "duplicate", rowIds: ["duplicateRow"], source: "registered", kind: "extension" },
+        { id: "unresolved", rowIds: ["unresolvedRow"], source: "registered", kind: "extension" }
+      ];
+      api.apply($j, page, fields, { fields: [
+        { id: "select", mode: "readOnly", rowClass: "test-class" },
+        { id: "extension", mode: "readWrite", rowClass: "" },
+        { id: "legal", mode: "readOnly", rowClass: "" },
+        { id: "anchor", mode: "hidden", rowClass: "" }
+      ] });
+      var rows = Array.prototype.map.call(fixture.querySelectorAll("form tbody tr"), function (row) { return row.id; });
+      assert(rows.join(",") === "selectRow,extensionRow,legalRow,anchor,radioRow", "Incorrect row order.");
+      assert(fixture.querySelector("#selectRow").classList.contains("test-class"), "Row class not applied.");
+      assert(fixture.querySelector("#legalControl").readOnly, "Control ID did not resolve to a read-only row.");
+      assert(window.getComputedStyle(fixture.querySelector("#anchor")).display === "none", "Row not hidden.");
+      var select = fixture.querySelector("select");
+      $j(select).val("b").trigger("change");
+      assert(select.value === "a", "Read-only select did not restore its value.");
+      var data = new FormData(fixture.querySelector("form"));
+      assert(data.get("name") === "Example" && data.get("choice") === "a" &&
+        data.get("extension") === "Extension", "Form values were not preserved.");
+      var body = fixture.querySelector("form tbody");
+      var before = body.innerHTML;
+      function rejects(items, expected) {
+        var message = "";
+        try { api.apply($j, page, fields, { fields: items }); } catch (error) { message = error.message; }
+        assert(message.indexOf(expected) !== -1 && body.innerHTML === before, "Expected atomic rejection: " + expected);
+      }
+      rejects([{ id: "unknown", mode: "hidden", rowClass: "" }], "unavailable");
+      rejects([{ id: "unresolved", mode: "readWrite", rowClass: "" }], "did not resolve");
+      fixture.querySelector("#anchor td").insertAdjacentHTML("beforeend", '<input name="NAME" value="Another">');
+      before = body.innerHTML;
+      rejects([{ id: "duplicate", mode: "readWrite", rowClass: "" }], "ambiguous");
+      fixture.querySelector('[name="NAME"]').remove();
+      api.apply($j, page, fields, { fields: [{ id: "duplicate", mode: "readOnly", rowClass: "" }] });
+      assert(fixture.querySelector('form [name="name"]').readOnly &&
+        fixture.querySelectorAll('form [name="name"]').length === 1,
+        "Existing form control was not reused for a registered field.");
+      api.apply($j, page, fields, { fields: [{ id: "radio", mode: "readOnly", rowClass: "" }] });
+      var radios = fixture.querySelectorAll('input[name="radio"]');
+      radios[1].checked = true;
+      $j(radios[1]).trigger("change");
+      assert(radios[0].checked && !radios[1].checked, "Read-only radio group did not restore its value.");
+      fixture.querySelector("#anchor td").insertAdjacentHTML("beforeend",
+        '<input type="radio" name="radio" value="outside">');
+      before = body.innerHTML;
+      rejects([{ id: "radio", mode: "readOnly", rowClass: "" }], "unlocked control");
+      fixture.innerHTML = '<form><table><tbody><tr id="firstRow"><td><input id="anchorControl"></td></tr>' +
+        '<tr id="secondRow"><td><input id="secondControl"></td></tr></tbody></table></form>';
+      api.apply($j, { anchorControlId: "anchorControl" },
+        [{ id: "second", controlId: "secondControl", source: "native" }],
+        { fields: [{ id: "second", mode: "readWrite", rowClass: "" }] });
+      assert(fixture.querySelector("form tbody tr").id === "secondRow", "Control anchor did not position the row.");
+      api.apply($j, { anchorControlId: "anchorControl" },
+        [{ id: "optional", controlId: "missingApproval", optional: true, source: "native" }],
+        { fields: [{ id: "optional", mode: "readWrite", rowClass: "", groupId: "approval" }],
+          groups: [{ id: "approval", label: "Approval", headerMode: "existing", layout: "vertical" }] });
+      assert(!fixture.querySelector(".headerRow"), "An absent optional group should not create a header.");
+      fixture.querySelector("#secondRow td").insertAdjacentHTML("beforeend",
+        '<input id="missingApproval"><input id="missingApproval">');
+      var optionalBefore = fixture.querySelector("form tbody").innerHTML;
+      var optionalError = "";
+      try {
+        api.apply($j, { anchorControlId: "anchorControl" },
+          [{ id: "optional", controlId: "missingApproval", optional: true, source: "native" }],
+          { fields: [{ id: "optional", mode: "readWrite", rowClass: "" }] });
+      } catch (error) { optionalError = error.message; }
+      assert(optionalError.indexOf("duplicate") !== -1 &&
+        fixture.querySelector("form tbody").innerHTML === optionalBefore,
+        "Duplicate optional controls must fail without modifying the page.");
+      fixture.innerHTML = '<form><table><tbody><tr id="fallbackAnchor"><td>Anchor</td></tr>' +
+        '<tr id="knownAddress"><td><input id="addressFallback" name="street"></td></tr>' +
+        '<tr id="validationRow"><td><input data-validation=\'{"key":"students.gender"}\'></td></tr>' +
+        '</tbody></table></form>';
+      var fallbackFields = [
+        { id: "address", source: "native", rowIds: ["knownAddress", "missingAddress"],
+          fallbackControlId: "addressFallback", validationKey: "students.street" },
+        { id: "gender", source: "native", rowIds: ["missingGender"], validationKey: "students.gender" },
+        { id: "optional", source: "native", rowIds: ["missingOptional"], optional: true,
+          validationKey: "students.optional" }
+      ];
+      api.apply($j, { anchorRowId: "fallbackAnchor" }, fallbackFields, { fields: [
+        { id: "address", mode: "readWrite", rowClass: "" },
+        { id: "gender", mode: "readWrite", rowClass: "" },
+        { id: "optional", mode: "readWrite", rowClass: "" }
+      ] });
+      rows = Array.prototype.map.call(fixture.querySelectorAll("form tbody tr"), function (row) { return row.id; });
+      assert(rows.join(",") === "knownAddress,validationRow,fallbackAnchor",
+        "Partial composite rows or validation-key fallback were not resolved.");
+      fixture.querySelector("form tbody").insertAdjacentHTML("beforeend",
+        '<tr><td><input data-validation=\'{"key":"students.gender"}\'></td></tr>');
+      var fallbackBefore = fixture.querySelector("form tbody").innerHTML;
+      var fallbackError = "";
+      try {
+        api.apply($j, { anchorRowId: "fallbackAnchor" }, fallbackFields,
+          { fields: [{ id: "gender", mode: "readWrite", rowClass: "" }] });
+      } catch (error) { fallbackError = error.message; }
+      assert(fallbackError.indexOf("Ambiguous fallback") !== -1 &&
+        fixture.querySelector("form tbody").innerHTML === fallbackBefore,
+        "Ambiguous validation-key fallback must fail atomically.");
+      fixture.innerHTML = '<form><table><tbody><tr id="groupAnchor"><td><input name="anchor"></td></tr>' +
+        '<tr id="groupHeader" class="headerRow"><th>Identity</th></tr>' +
+        '<tr id="groupA"><td>First</td><td><input name="a" value="one"></td></tr>' +
+        '<tr id="groupB"><td>Last</td><td><input name="b" value="two"></td></tr></tbody></table></form>';
+      var groupFields = [{ id: "a", rowIds: ["groupA"], source: "native" },
+        { id: "b", rowIds: ["groupB"], source: "native" }];
+      var groupConfig = { groups: [{ id: "identity", label: "Identity", headerMode: "existing", layout: "vertical" }],
+        fields: [{ id: "b", mode: "hidden", rowClass: "", groupId: "identity" },
+          { id: "a", mode: "readOnly", rowClass: "", groupId: "identity" }] };
+      api.apply($j, { anchorRowId: "groupAnchor" }, groupFields, groupConfig);
+      rows = Array.prototype.map.call(fixture.querySelectorAll("form tbody tr"), function (row) { return row.id; });
+      assert(rows.join(",") === "groupHeader,groupB,groupA,groupAnchor", "Vertical group order is incorrect.");
+      assert(fixture.querySelector('[name="a"]').readOnly &&
+        window.getComputedStyle(fixture.querySelector("#groupB")).display === "none", "Group access was not applied.");
+      assert(fixture.querySelector("#groupHeader th").style.borderTopWidth === "2px" &&
+        fixture.querySelector("#groupA td").style.paddingLeft === "2em" &&
+        fixture.querySelector("#groupA td").style.borderBottomWidth === "2px",
+        "Visible vertical group rows must retain the student group borders and indentation.");
+      groupConfig.groups[0].layout = "horizontal";
+      api.apply($j, { anchorRowId: "groupAnchor" }, groupFields, groupConfig);
+      var horizontal = fixture.querySelector(".iisd-horizontal-group");
+      data = new FormData(fixture.querySelector("form"));
+      assert(horizontal && data.get("a") === "one" && data.get("b") === "two", "Horizontal group lost controls.");
+      assert(window.getComputedStyle(fixture.querySelector("#groupHeader")).display === "none",
+        "Original horizontal group header was not hidden.");
+      var phonePage = { id: "student-demographics", anchorRowId: "phoneAnchor", defaultGroups: [
+        { id: "group-phonenumbewrs", label: "Phone Numbers", headerMode: "new", layout: "vertical" }
+      ] };
+      var phoneFields = [
+        { id: "name", rowIds: ["phoneAnchor"], source: "native" },
+        { id: "home", rowIds: ["phoneHome"], source: "native" },
+        { id: "mobile", rowIds: ["phoneMobile"], source: "native" }
+      ];
+      var phoneConfig = { groups: [
+        { id: "group-phonenumbewrs", label: "Phone Numbers", headerMode: "new", layout: "vertical" }
+      ], fields: [
+        { id: "name", mode: "readWrite", rowClass: "" },
+        { id: "home", mode: "readWrite", rowClass: "", groupId: "group-phonenumbewrs" },
+        { id: "mobile", mode: "readWrite", rowClass: "", groupId: "group-phonenumbewrs" }
+      ] };
+      var phoneRows = '<tr id="phoneAnchor"><td><input name="name"></td></tr>' +
+        '<tr id="phoneHome"><td>Home</td><td><input name="home" value="one"></td></tr>' +
+        '<tr id="phoneMobile"><td>Mobile</td><td><input name="mobile" value="two"></td></tr>';
+      fixture.innerHTML = '<form><table><tbody>' + phoneRows + '</tbody></table></form>';
+      api.apply($j, phonePage, phoneFields, phoneConfig);
+      assert(fixture.querySelector("tr.headerRow th").textContent === "Phone Numbers" &&
+        fixture.querySelector("tr.headerRow th").style.borderTopWidth === "2px" &&
+        fixture.querySelector("#phoneHome td").style.borderTopWidth === "1px" &&
+        fixture.querySelector("#phoneMobile td").style.borderBottomWidth === "2px" &&
+        fixture.querySelector("#phoneHome td").style.paddingLeft === "2em",
+        "The phone group must create and style a header when no native header exists.");
+      data = new FormData(fixture.querySelector("form"));
+      assert(data.get("home") === "one" && data.get("mobile") === "two", "Phone grouping lost form values.");
+      fixture.innerHTML = '<form><table><tbody><tr class="headerRow"><th>Phone Numbers</th></tr>' +
+        '<tr class="headerRow"><th>Phone Numbers</th></tr>' + phoneRows + '</tbody></table></form>';
+      phoneConfig.groups[0].headerMode = "existing";
+      var phoneBefore = fixture.innerHTML;
+      var phoneError = "";
+      try { api.apply($j, phonePage, phoneFields, phoneConfig); } catch (error) { phoneError = error.message; }
+      assert(phoneError.indexOf("ambiguous") !== -1 && fixture.innerHTML === phoneBefore,
+        "Duplicate matched headers must be rejected without modifying the page.");
+      fixture.innerHTML = '<form><table><tbody>' + phoneRows + '</tbody></table></form>';
+      phoneBefore = fixture.innerHTML;
+      phoneError = "";
+      try { api.apply($j, { anchorRowId: "phoneAnchor" }, phoneFields, phoneConfig); }
+      catch (error) { phoneError = error.message; }
+      assert(phoneError.indexOf("not found") !== -1 && fixture.innerHTML === phoneBefore,
+        "A missing required group header must still be rejected.");
+      phoneConfig.groups[0].headerMode = "new";
+      phoneConfig.groups[0].layout = "horizontal";
+      api.apply($j, phonePage, phoneFields, phoneConfig);
+      assert(fixture.querySelector(".iisd-horizontal-group th").textContent === "Phone Numbers" &&
+        new FormData(fixture.querySelector("form")).get("mobile") === "two",
+        "A created phone group must also support horizontal layout.");
+      fixture.innerHTML = '<form><table><tbody><tr id="staffAnchor"><td><input name="name"></td></tr>' +
+        '<tr id="staffPhone"><td>Home Phone</td><td><input name="phone"></td></tr>' +
+        '<tr id="staffAddress"><td>Street</td><td><input name="street"></td></tr></tbody></table></form>';
+      var staffPage = { anchorRowId: "staffAnchor", defaultGroups: [
+        { id: "phone", label: "Phone Numbers", headerMode: "new", layout: "vertical" },
+        { id: "address", label: "Address", headerMode: "new", layout: "vertical" }
+      ] };
+      var staffFields = [
+        { id: "name", rowIds: ["staffAnchor"], source: "native" },
+        { id: "phone", rowIds: ["staffPhone"], source: "native", defaultGroupId: "phone" },
+        { id: "address", rowIds: ["staffAddress"], source: "native", defaultGroupId: "address" }
+      ];
+      api.apply($j, staffPage, staffFields, api.defaultConfigForPage(staffPage, staffFields));
+      var staffHeaders = fixture.querySelectorAll("tr.headerRow");
+      assert(staffHeaders.length === 2 && staffHeaders[0].textContent === "Phone Numbers" &&
+        staffHeaders[1].textContent === "Address" &&
+        staffHeaders[0].querySelector("th").style.borderTopWidth === "2px" &&
+        fixture.querySelector("#staffPhone td").style.paddingLeft === "2em" &&
+        fixture.querySelector("#staffPhone td").style.borderBottomWidth === "2px" &&
+        fixture.querySelector("#staffAddress td").style.paddingLeft === "2em",
+        "Default staff groups must create styled headers and indented, bordered member rows.");
+      fixture.innerHTML = '<form><table><tbody><tr id="nativeAnchor"><td><input name="name" value="native"></td></tr>' +
+        '<tr id="nativePhone1"><td>Home</td><td><input name="home" value="one"></td></tr>' +
+        '<tr id="nativeOther"><td>Unmanaged</td><td><input name="other" value="two"></td></tr>' +
+        '<tr id="nativePhone2"><td>Mobile</td><td><input name="mobile" value="three"></td></tr>' +
+        '<tr id="nativeAddressHeader" class="headerRow"><th>Address</th></tr>' +
+        '<tr id="nativeStreet"><td>Street</td><td><input name="street" value="four"></td></tr>' +
+        '<tr id="nativeTail"><td>Other field</td><td><input name="tail" value="five"></td></tr>' +
+        '</tbody></table><button type="submit">Submit</button></form>';
+      var nativePage = { anchorRowId: "nativeAnchor", defaultSubmitAfter: "name", defaultGroups: [
+        { id: "phone", label: "Phone Numbers", headerMode: "new", layout: "vertical" },
+        { id: "address", label: "Address", headerMode: "existing", layout: "vertical" }
+      ] };
+      var nativeFields = [
+        { id: "street", rowIds: ["nativeStreet"], source: "native", defaultGroupId: "address" },
+        { id: "mobile", rowIds: ["nativePhone2"], source: "native", defaultGroupId: "phone" },
+        { id: "name", rowIds: ["nativeAnchor"], source: "native" },
+        { id: "home", rowIds: ["nativePhone1"], source: "native", defaultGroupId: "phone" },
+        { id: "template", rowIds: ["unusedTemplate"], source: "native", template: true },
+        { id: "extension", rowIds: ["unusedExtension"], source: "registered", defaultIncluded: true }
+      ];
+      api.apply($j, nativePage, nativeFields, api.defaultConfigForPage(nativePage, nativeFields, true), true);
+      rows = Array.prototype.map.call(fixture.querySelectorAll("form tbody tr[id]"), function (row) { return row.id; });
+      assert(rows.join(",") === "nativeAnchor,nativePhone1,nativeOther,nativePhone2,nativeAddressHeader,nativeStreet,nativeTail",
+        "Reset styling must preserve the order of every original native row.");
+      var nativeHeader = fixture.querySelector("#nativePhone1").previousElementSibling;
+      assert(nativeHeader.textContent === "Phone Numbers" &&
+        nativeHeader.querySelector("th").style.borderTopWidth === "" &&
+        fixture.querySelector("#nativePhone1 td").style.borderBottomWidth === "" &&
+        fixture.querySelector("#nativePhone1 td").style.paddingLeft === "" &&
+        fixture.querySelector("#nativePhone2 td").style.borderTopWidth === "" &&
+        !fixture.querySelector("#nativePhone1").classList.contains("iisd-group-member") &&
+        !fixture.querySelector("#nativePhone2").classList.contains("iisd-group-member") &&
+        fixture.querySelector("#nativeOther td").style.borderTopWidth === "" &&
+        fixture.querySelector("#nativeAddressHeader th").style.borderTopWidth === "2px" &&
+        fixture.querySelector("#nativeStreet td").style.borderBottomWidth === "2px" &&
+        fixture.querySelector("#nativeTail td").style.borderTopWidth === "2px",
+        "Split native groups must remain unstyled while contiguous groups and trailing rows retain their styling.");
+      data = new FormData(fixture.querySelector("form"));
+      assert(data.get("name") === "native" && data.get("other") === "two" && data.get("tail") === "five" &&
+        fixture.querySelectorAll("button[type=submit]").length === 1,
+        "Reset styling must preserve native values and not add Submit buttons.");
+      fixture.innerHTML = '<form><table><tbody><tr id="nativeAnchor"><td>Anchor</td></tr>' +
+        '<tr id="nativePhone1"><td>Home</td></tr><tr id="nativePhone2"><td>Mobile</td></tr>' +
+        '<tr id="nativeOther" style="display:none"><td>Other</td></tr>' +
+        '<tr id="nativePhone3"><td>Work</td></tr></tbody></table></form>';
+      var threePhoneFields = [
+        { id: "home", rowIds: ["nativePhone1"], source: "native", defaultGroupId: "phone" },
+        { id: "mobile", rowIds: ["nativePhone2"], source: "native", defaultGroupId: "phone" },
+        { id: "work", rowIds: ["nativePhone3"], source: "native", defaultGroupId: "phone" }
+      ];
+      var phoneOnlyPage = { anchorRowId: "nativeAnchor", defaultGroups: [nativePage.defaultGroups[0]] };
+      api.apply($j, phoneOnlyPage, threePhoneFields,
+        api.defaultConfigForPage(phoneOnlyPage, threePhoneFields, true), true);
+      assert(["nativePhone1", "nativePhone2", "nativePhone3"].every(function (id) {
+        var row = fixture.querySelector("#" + id);
+        return row.querySelector("td").style.borderTopWidth === "" &&
+          row.querySelector("td").style.paddingLeft === "" && !row.classList.contains("iisd-group-member");
+      }), "A hidden intervening row must prevent styling every member, including adjacent members of a split group.");
+      fixture.innerHTML = '<form><table><tbody><tr id="nativeAnchor"><td>Anchor</td></tr>' +
+        '<tr id="nativePhone1"><td>Home</td></tr><tr id="nativePhone2"><td>Mobile</td></tr>' +
+        '<tr id="nativePhone3"><td>Work</td></tr></tbody></table></form>';
+      api.apply($j, phoneOnlyPage, threePhoneFields,
+        api.defaultConfigForPage(phoneOnlyPage, threePhoneFields, true), true);
+      assert(fixture.querySelector("#nativePhone1 td").style.paddingLeft === "2em" &&
+        fixture.querySelector("#nativePhone2 td").style.borderTopWidth === "1px" &&
+        fixture.querySelector("#nativePhone3 td").style.borderBottomWidth === "2px",
+        "Consecutive native group members must still be styled together.");
+      fixture.innerHTML = '<form><table><tbody><tr id="beforeDefined"><td>Before</td></tr>' +
+        '<tr id="defined"><td><input name="defined" value="a"></td></tr>' +
+        '<tr id="trailingFirst"><td>First</td><td><input name="first" value="b"></td></tr>' +
+        '<tr id="trailingHidden" style="display:none"><td>Hidden</td></tr>' +
+        '<tr id="trailingLast"><td>Last</td><td>Value</td></tr>' +
+        '<tr id="trailingHeader" class="HEADERROW"><th>Additional group</th></tr>' +
+        '<tr id="trailingMember"><td>Member</td><td><input name="member" value="c"></td></tr>' +
+        '<tr id="emptyTrailingHeader" class="headerRow"><th>Empty group</th></tr></tbody></table></form>';
+      api.apply($j, { anchorRowId: "defined" },
+        [{ id: "defined", rowIds: ["defined"], source: "native" }],
+        { fields: [{ id: "defined", mode: "readWrite", rowClass: "" }] });
+      rows = Array.prototype.map.call(fixture.querySelectorAll("form tbody tr"), function (row) { return row.id; });
+      assert(rows.join(",") === "beforeDefined,defined,trailingFirst,trailingHidden,trailingLast," +
+        "trailingHeader,trailingMember,emptyTrailingHeader", "Trailing rows must retain their original order.");
+      assert(fixture.querySelector("#beforeDefined td").style.borderTopWidth === "" &&
+        fixture.querySelector("#defined td").style.borderTopWidth === "" &&
+        fixture.querySelector("#trailingFirst td").style.borderTopWidth === "2px" &&
+        fixture.querySelector("#trailingFirst td").style.paddingLeft === "2em" &&
+        fixture.querySelector("#trailingHidden td").style.borderTopWidth === "" &&
+        fixture.querySelector("#trailingLast td").style.borderBottomWidth === "2px" &&
+        fixture.querySelector("#trailingHeader th").style.borderTopWidth === "2px" &&
+        fixture.querySelector("#trailingHeader th").style.paddingLeft === "" &&
+        fixture.querySelector("#trailingMember td").style.borderBottomWidth === "2px" &&
+        fixture.querySelector("#emptyTrailingHeader th").style.borderTopWidth === "",
+        "Trailing rows must be styled as separate visible groups without changing defined rows or empty headers.");
+      data = new FormData(fixture.querySelector("form"));
+      assert(data.get("defined") === "a" && data.get("first") === "b" && data.get("member") === "c",
+        "Trailing group styling must not change form values.");
+      fixture.innerHTML = '<form><table><tbody><tr id="templateAnchor"><td>Anchor</td></tr></tbody></table></form>' +
+        '<table class="iisd-extension-templates"><tbody><tr id="templateHeader" class="headerRow"><td>Codes</td></tr>' +
+        '<tr id="templateField"><td><select name="extensionCode" data-current="2">' +
+        '<option value="0">Zero</option><option value="2">Two</option></select></td></tr>' +
+        '<tr id="unknownField"><td><select name="unknownCode" data-current="7">' +
+        '<option value="0">Zero</option></select></td></tr></tbody></table>';
+      var templateFields = [{ id: "code", label: "Code", source: "registered", kind: "extension",
+        rowIds: ["templateField"] }, { id: "unknown", label: "Unknown", source: "registered", kind: "extension",
+        rowIds: ["unknownField"] }];
+      var templateConfig = { groups: [{ id: "codes", label: "Codes", headerMode: "existingId",
+        headerRowId: "templateHeader", layout: "vertical" }],
+        fields: [{ id: "code", mode: "hidden", rowClass: "", groupId: "codes" },
+          { id: "unknown", mode: "hidden", rowClass: "", groupId: "codes" }] };
+      api.apply($j, { anchorRowId: "templateAnchor" }, templateFields, templateConfig);
+      assert(fixture.querySelector("form #templateHeader") && fixture.querySelector("form #templateField") &&
+        window.getComputedStyle(fixture.querySelector("#templateHeader")).display === "none" &&
+        new FormData(fixture.querySelector("form")).get("extensionCode") === "2" &&
+        new FormData(fixture.querySelector("form")).get("unknownCode") === "7",
+        "A hidden provider group must retain its header and saved select values.");
+      fixture.innerHTML = '<form><table><tbody><tr id="templateAnchor"><td>Anchor</td></tr></tbody></table></form>' +
+        '<table class="iisd-extension-templates"><tbody><tr id="templateHeader"><td><input name="other"></td></tr>' +
+        '<tr id="templateField"><td><input name="extensionCode"></td></tr></tbody></table>';
+      var templateBefore = fixture.innerHTML;
+      var templateError = "";
+      templateConfig.fields.pop();
+      try { api.apply($j, { anchorRowId: "templateAnchor" }, templateFields, templateConfig); }
+      catch (error) { templateError = error.message; }
+      assert(templateError.indexOf("different table") !== -1 && fixture.innerHTML === templateBefore,
+        "An interactive provider header must be rejected without changing the page.");
+      fixture.innerHTML = '<form><table><tbody><tr id="splitAnchor"><td>Anchor</td></tr>' +
+        '<tr id="partOne"><td><input name="one"></td></tr>' +
+        '<tr id="partTwo"><td><input name="two"></td></tr></tbody></table></form>';
+      var splitFields = [{ id: "composite", label: "Composite", rowIds: ["partOne", "partTwo"], source: "native" }];
+      var splitConfig = { groups: [{ id: "splitGroup", label: "Group", headerMode: "new", layout: "vertical" }],
+        fields: [{ id: "composite", rowId: "partTwo", mode: "readOnly", rowClass: "", groupId: "splitGroup" },
+          { id: "composite", rowId: "partOne", mode: "hidden", rowClass: "", groupId: "splitGroup" }] };
+      api.parseConfig(JSON.stringify({ version: 1, pages: { sample: splitConfig } }));
+      api.apply($j, { anchorRowId: "splitAnchor" }, splitFields, splitConfig);
+      rows = Array.prototype.map.call(fixture.querySelectorAll("form tbody tr"), function (row) { return row.id; });
+      assert(rows.join(",") === ",partTwo,partOne,splitAnchor" && fixture.querySelector('[name="two"]').readOnly &&
+        window.getComputedStyle(fixture.querySelector("#partOne")).display === "none",
+        "Composite rows did not retain individual order, group, and access settings.");
+      var splitBefore = fixture.querySelector("form tbody").innerHTML;
+      var splitError = "";
+      try {
+        api.apply($j, { anchorRowId: "splitAnchor" }, splitFields,
+          { fields: [{ id: "composite", rowId: "unknown", mode: "readWrite", rowClass: "" }] });
+      } catch (error) { splitError = error.message; }
+      assert(splitError.indexOf("unavailable") !== -1 &&
+        fixture.querySelector("form tbody").innerHTML === splitBefore, "Unknown composite rows must fail atomically.");
+      fixture.innerHTML = '<form><table><tbody><tr id="splitAnchor"><td>Anchor</td></tr>' +
+        '<tr id="realStreet"><td><input id="findStreet" data-validation=\'{"key":"students.street"}\'></td></tr>' +
+        '<tr id="partTwo"><td><input name="two"></td></tr></tbody></table></form>';
+      var fallbackSplit = [{ id: "address", label: "Address", source: "native",
+        rowIds: ["partOne", "partTwo"], fallbackRowId: "partOne",
+        fallbackControlId: "findStreet", validationKey: "students.street" }];
+      var fallbackSplitConfig = { groups: [{ id: "splitGroup", label: "Address", headerMode: "new", layout: "vertical" }],
+        fields: [{ id: "address", rowId: "partTwo", mode: "readOnly", rowClass: "", groupId: "splitGroup" },
+          { id: "address", rowId: "partOne", mode: "hidden", rowClass: "", groupId: "splitGroup" }] };
+      api.apply($j, { anchorRowId: "splitAnchor" }, fallbackSplit, fallbackSplitConfig);
+      rows = Array.prototype.map.call(fixture.querySelectorAll("form tbody tr"), function (row) { return row.id; });
+      assert(rows.join(",") === ",partTwo,realStreet,splitAnchor" &&
+        window.getComputedStyle(fixture.querySelector("#realStreet")).display === "none" &&
+        fixture.querySelector('[name="two"]').readOnly,
+        "Composite fallback did not preserve the individual row settings and group order.");
+      fixture.innerHTML = '<form><table><tbody><tr id="splitAnchor"><td>Anchor</td></tr>' +
+        '<tr id="existingHeader" class="headerRow"><td><input id="findStreet"></td></tr>' +
+        '<tr id="realStreet"><td><input data-validation=\'{"key":"students.street"}\'></td></tr>' +
+        '<tr id="partTwo"><td><input name="two"></td></tr></tbody></table></form>';
+      api.apply($j, { anchorRowId: "splitAnchor" }, fallbackSplit, fallbackSplitConfig);
+      assert(window.getComputedStyle(fixture.querySelector("#realStreet")).display === "none" &&
+        window.getComputedStyle(fixture.querySelector("#existingHeader")).display !== "none",
+        "A header fallback must not replace the field's validation-key row.");
+      fixture.innerHTML = '<form><table><tbody><tr id="splitAnchor"><td>Anchor</td></tr></tbody></table></form>';
+      var missingBefore = fixture.innerHTML;
+      var missingError = "";
+      try { api.apply($j, { anchorRowId: "splitAnchor" }, fallbackSplit, fallbackSplitConfig); }
+      catch (error) { missingError = error.message; }
+      assert(missingError.indexOf("Missing row: address") !== -1 && fixture.innerHTML === missingBefore,
+        "A required composite with no matching rows must fail without modifying the page.");
+      fixture.innerHTML = '<form><table><tbody><tr id="districtAnchor"><td>Anchor</td></tr>' +
+        '<tr class="headerRow" id="districtHeader"><td>Gaining District information</td></tr>' +
+        '<tr id="districtApproval"><td><input id="approvalStatus"></td></tr></tbody></table></form>';
+      var districtFields = [{ id: "approval", source: "native", controlId: "approvalStatus", optional: true }];
+      var districtConfig = { groups: [{ id: "district", label: "District", headerMode: "district", layout: "vertical" }],
+        fields: [{ id: "approval", mode: "readWrite", rowClass: "", groupId: "district" }] };
+      api.apply($j, { id: "student-edittransfer1", anchorRowId: "districtAnchor" }, districtFields, districtConfig);
+      rows = Array.prototype.map.call(fixture.querySelectorAll("form tbody tr"), function (row) { return row.id; });
+      assert(rows.join(",") === "districtHeader,districtApproval,districtAnchor",
+        "Current enrollment should match the existing district header.");
+      fixture.querySelector("tbody").insertAdjacentHTML("beforeend",
+        '<tr class="headerRow"><td>Losing District</td></tr>');
+      var districtBefore = fixture.querySelector("form tbody").innerHTML;
+      var districtError = "";
+      try { api.apply($j, { id: "student-edittransfer1", anchorRowId: "districtAnchor" }, districtFields, districtConfig); }
+      catch (error) { districtError = error.message; }
+      assert(districtError.indexOf("ambiguous") !== -1 &&
+        fixture.querySelector("form tbody").innerHTML === districtBefore, "Ambiguous district headers must fail atomically.");
+      fixture.innerHTML = '<form><table><tbody><tr id="providerAnchor"><td><input name="anchor"></td></tr>' +
+        '<tr id="ordinary"><td><input name="ordinary"></td></tr></tbody></table></form>' +
+        '<table class="iisd-extension-templates" style="display:none"><tbody><tr id="providerRow">' +
+        '<td>Provider</td><td><div id="memberA"><input name="fieldA" value="one"></div>' +
+        '<div id="memberB"><input name="fieldB" value="two"></div>' +
+        '<div id="memberC"><input name="fieldC" value="three"><select name="fieldD" data-current="2">' +
+        '<option value="0">Zero</option><option value="2">Two</option></select></div></td></tr></tbody></table>';
+      var provider = { id: "group-provider", label: "Provider", containerId: "providerRow", members: [
+        { id: "pa", rowId: "memberA" }, { id: "pb", rowId: "memberB" }, { id: "pc", rowId: "memberC" }
+      ] };
+      var providerFields = provider.members.map(function (member) {
+        return { id: member.id, label: member.id, source: "registered", providerGroup: provider };
+      });
+      providerFields.push({ id: "ordinary", rowIds: ["ordinary"], source: "native" });
+      var providerConfig = { fields: [
+        { id: "pb", mode: "readOnly", rowClass: "provider-class" },
+        { id: "ordinary", mode: "readWrite", rowClass: "" },
+        { id: "pa", mode: "hidden", rowClass: "" }
+      ] };
+      var providerBody = fixture.querySelector("form tbody");
+      var providerTemplate = fixture.querySelector(".iisd-extension-templates");
+      var bodyBefore = providerBody.innerHTML;
+      var templateBefore = providerTemplate.innerHTML;
+      fixture.querySelector("#memberC input").name = "[unresolved]";
+      var invalidTemplate = providerTemplate.innerHTML;
+      var providerError = "";
+      try { api.apply($j, { anchorRowId: "providerAnchor" }, providerFields, providerConfig); }
+      catch (error) { providerError = error.message; }
+      assert(providerError.indexOf("binding") !== -1 && providerBody.innerHTML === bodyBefore &&
+        providerTemplate.innerHTML === invalidTemplate, "Invalid provider binding did not fail atomically.");
+      fixture.querySelector("#memberC input").name = "fieldC";
+      assert(providerTemplate.innerHTML === templateBefore, "Fixture restoration failed.");
+      fixture.querySelector("#memberC input").name = "FIELDA";
+      invalidTemplate = providerTemplate.innerHTML;
+      providerError = "";
+      try { api.apply($j, { anchorRowId: "providerAnchor" }, providerFields, providerConfig); }
+      catch (error) { providerError = error.message; }
+      assert(providerError.indexOf("Duplicate") !== -1 && providerBody.innerHTML === bodyBefore &&
+        providerTemplate.innerHTML === invalidTemplate, "Duplicate provider binding did not fail atomically.");
+      fixture.querySelector("#memberC input").name = "fieldC";
+      providerConfig.fields[0].groupId = "other";
+      providerError = "";
+      try { api.apply($j, { anchorRowId: "providerAnchor" }, providerFields, providerConfig); }
+      catch (error) { providerError = error.message; }
+      assert(providerError.indexOf("cannot join") !== -1 && providerBody.innerHTML === bodyBefore &&
+        providerTemplate.innerHTML === templateBefore, "Nested provider group did not fail atomically.");
+      delete providerConfig.fields[0].groupId;
+      api.apply($j, { anchorRowId: "providerAnchor" }, providerFields, providerConfig);
+      rows = Array.prototype.map.call(providerBody.querySelectorAll("tr"), function (row) { return row.id; });
+      assert(rows.join(",") === "providerRow,ordinary,providerAnchor", "Provider row position is incorrect.");
+      var members = Array.prototype.map.call(fixture.querySelectorAll("#providerRow td:nth-child(2) > div"),
+        function (member) { return member.id; });
+      assert(members.join(",") === "memberC,memberB,memberA", "Provider member order is incorrect.");
+      assert(fixture.querySelector("#memberB input").readOnly &&
+        window.getComputedStyle(fixture.querySelector("#memberA")).display === "none" &&
+        window.getComputedStyle(fixture.querySelector("#memberC")).display === "none" &&
+        fixture.querySelector("#providerRow").classList.contains("provider-class"),
+        "Provider group access or row class is incorrect.");
+      data = new FormData(fixture.querySelector("form"));
+      assert(data.get("fieldA") === "one" && data.get("fieldB") === "two" && data.get("fieldC") === "three" &&
+        data.get("fieldD") === "2",
+        "Provider group did not preserve all form values.");
+      function optionFixture(allowFreeForm, mode) {
+        fixture.innerHTML = '<textarea id="countryOptions" hidden>&lt;option value="US">US&lt;/option>' +
+          '&lt;option value="CA">CA&lt;/option></textarea>' +
+          '<form><table><tbody><tr id="optionAnchor"><td>Anchor</td></tr>' +
+          '<tr id="optionRow"><td>Country</td><td><select name="country">' +
+          '<option value="legacy" selected>Legacy</option><option value="US">US</option></select></td></tr>' +
+          '</tbody></table><button type="submit">Save</button></form>';
+        var optionField = { id: "country", label: "Country", source: "native", rowIds: ["optionRow"],
+          optionSource: { optionsId: "countryOptions", optionsKind: "codeset", codeType: "Country" } };
+        api.apply($j, { anchorRowId: "optionAnchor" }, [optionField],
+          { fields: [{ id: "country", mode: mode || "readWrite", rowClass: "", allowFreeForm: allowFreeForm }] });
+        return fixture.querySelector('[name="country"]');
+      }
+      var country = optionFixture(false);
+      assert(country.tagName === "INPUT" && country.value === "legacy", "CodeSet conversion lost the saved value.");
+      var submit = new Event("submit", { bubbles: true, cancelable: true });
+      assert(!fixture.querySelector("form").dispatchEvent(submit) && country.validity.customError,
+        "Invalid CodeSet value did not block submission.");
+      country.value = "US";
+      $j(country).trigger("input");
+      assert(!country.validity.customError, "Valid CodeSet value was rejected.");
+      country = optionFixture(true);
+      assert(fixture.querySelector("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
+        "Free-form CodeSet value should be accepted.");
+      country = optionFixture(false, "readOnly");
+      assert(country.readOnly && fixture.querySelector("form").dispatchEvent(
+        new Event("submit", { bubbles: true, cancelable: true })), "Read-only CodeSet value should be preserved.");
+      fixture.innerHTML = '<datalist id="teacherList"><option value="Smith"></option></datalist>' +
+        '<form><table><tbody><tr id="optionAnchor"><td>Anchor</td></tr>' +
+        '<tr id="optionRow"><td>Homeroom</td><td><input name="homeroom" list="teacherList" value="Jones"></td></tr>' +
+        '</tbody></table></form>';
+      api.apply($j, { anchorRowId: "optionAnchor" },
+        [{ id: "homeroom", label: "Homeroom", source: "native", rowIds: ["optionRow"],
+          optionSource: { optionsId: "teacherList", optionsKind: "datalist", listLabel: "Teacher" } }],
+        { fields: [{ id: "homeroom", mode: "readWrite", rowClass: "" }] });
+      var homeRoom = fixture.querySelector('[name="homeroom"]');
+      assert(homeRoom.getAttribute("list") === "teacherList" &&
+        !fixture.querySelector("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
+        "Datalist options should be retained and enforced on submit.");
+      homeRoom.value = "Smith";
+      $j(homeRoom).trigger("input");
+      assert(!homeRoom.validity.customError, "Valid datalist value was rejected.");
+      fixture.innerHTML = '<form><table><tbody><tr id="submitAnchor"><td>Anchor</td><td>Value</td></tr>' +
+        '<tr id="submitField"><td>Field</td><td><input name="field" value="x"></td></tr></tbody></table>' +
+        '<div class="button-row"><button type="submit">Original</button></div></form>';
+      var originalSubmit = fixture.querySelector(".button-row button");
+      var clicks = 0;
+      originalSubmit.addEventListener("click", function (event) { clicks++; event.preventDefault(); });
+      api.apply($j, { anchorRowId: "submitAnchor" },
+        [{ id: "field", source: "native", rowIds: ["submitField"] }],
+        { fields: [{ id: "submit-test", type: "submit" }, { id: "field", mode: "readWrite", rowClass: "" }] });
+      var extra = fixture.querySelector(".iisd-generic-submit-row button");
+      assert(extra && fixture.querySelector("tbody tr") === extra.closest("tr") &&
+        extra.closest("td").colSpan === 2, "Additional Submit button was not positioned correctly.");
+      extra.click();
+      assert(clicks === 1, "Additional Submit button did not invoke the original button.");
+      originalSubmit.disabled = true;
+      fixture.innerHTML = '<form><table><tbody><tr id="submitAnchor"><td>Anchor</td></tr></tbody></table>' +
+        '<button type="submit">One</button><button type="submit">Two</button></form>';
+      api.apply($j, { anchorRowId: "submitAnchor" }, [], { fields: [{ id: "submit-test", type: "submit" }] });
+      assert(fixture.querySelector(".iisd-generic-submit-row button").disabled,
+        "An ambiguous original submit button must not be used.");
+
+      fixture.innerHTML = '<form><table><tbody><tr id="newName"><td><input name="Last_Name" value="Staff"></td></tr>' +
+        '<tr class="headerRow"><th>Federal Ethnicity and Race</th></tr>' +
+        '<tr id="newPageTRFedEthnicity"><td><input name="ethnicity" value="yes"></td></tr>' +
+        '<tr id="newPageTRRace"><td><input name="race" value="race"></td></tr>' +
+        '<tr id="newPageTREthnicity"><td><input name="reporting" value="report"></td></tr>' +
+        '</tbody></table></form>';
+      var staffPage = { anchorRowId: "editPageTRName", anchorFallbackName: "Last_Name",
+        anchorFallbackKey: "teachers.last_name" };
+      var staffFields = [
+        { id: "Last_Name", label: "Last name", source: "native", rowIds: ["editPageTRName"],
+          validationKey: "teachers.last_name" },
+        { id: "Ethnicity", label: "Ethnicity", source: "native",
+          rowIds: ["TRFedEthnicity", "TRRace", "TREthnicity"], rowIdSuffix: true, optional: true }
+      ];
+      var staffConfig = { groups: [{ id: "ethnicity", label: "Federal Ethnicity and Race",
+        headerMode: "existing", layout: "vertical" }], fields: [
+        { id: "Ethnicity", rowId: "TRRace", mode: "hidden", rowClass: "", groupId: "ethnicity" },
+        { id: "Ethnicity", rowId: "TRFedEthnicity", mode: "readOnly", rowClass: "", groupId: "ethnicity" },
+        { id: "Ethnicity", rowId: "TREthnicity", mode: "readWrite", rowClass: "", groupId: "ethnicity" },
+        { id: "Last_Name", mode: "readWrite", rowClass: "" }
+      ] };
+      api.apply($j, staffPage, staffFields, staffConfig);
+      assert(fixture.querySelector('[name="ethnicity"]').readOnly &&
+        window.getComputedStyle(fixture.querySelector("#newPageTRRace")).display === "none" &&
+        new FormData(fixture.querySelector("form")).get("race") === "race",
+        "Staff suffix rows must support independent access and preserve submitted values.");
+      rows = Array.prototype.map.call(fixture.querySelectorAll("form tbody tr"), function (row) { return row.id; });
+      assert(rows.join(",") === ",newPageTRRace,newPageTRFedEthnicity,newPageTREthnicity,newName",
+        "Staff group and fallback anchor order is incorrect.");
+      fixture.querySelector("tbody").insertAdjacentHTML("beforeend", '<tr id="duplicateTRRace"><td></td></tr>');
+      var staffBefore = fixture.querySelector("tbody").innerHTML;
+      var staffError = "";
+      try { api.apply($j, staffPage, staffFields, staffConfig); } catch (error) { staffError = error.message; }
+      assert(staffError.indexOf("duplicate") !== -1 && fixture.querySelector("tbody").innerHTML === staffBefore,
+        "Ambiguous staff suffix rows must fail before modifying the page.");
+      fixture.innerHTML = '<form><table><tbody><tr><td><input name="Last_Name"></td></tr>' +
+        '<tr><td><input name="Last_Name"></td></tr></tbody></table></form>';
+      staffBefore = fixture.innerHTML;
+      staffError = "";
+      try { api.apply($j, staffPage, staffFields, staffConfig); } catch (error) { staffError = error.message; }
+      assert(staffError.indexOf("ambiguous") !== -1 && fixture.innerHTML === staffBefore,
+        "An ambiguous staff fallback anchor must fail before modifying the page.");
+      fixture.innerHTML = '<form><table><tbody><tr id="generatedName"><td>' +
+        '<input name="generated" data-validation=\'{"key":"teachers.last_name"}\'></td></tr>' +
+        '<tr class="headerRow"><th>Federal Ethnicity and Race</th></tr>' +
+        '<tr id="fallbackEthnicity"><td><input id="ethnicitySelect" name="ethnicity"></td></tr>' +
+        '</tbody></table></form>';
+      staffFields[1].fallbackControlId = "ethnicitySelect";
+      staffFields[1].fallbackRowId = "TRFedEthnicity";
+      api.apply($j, staffPage, staffFields, staffConfig);
+      assert(fixture.querySelector('[name="ethnicity"]').readOnly &&
+        fixture.querySelector("tbody tr").classList.contains("headerRow"),
+        "Staff validation-key anchor and ethnicity control fallback must resolve.");
+
+      fixture.innerHTML = '<div hidden><span id="label-name">Student   Name</span>' +
+        '<span id="label-age">Age</span></div><textarea id="teacherOptions" hidden>' +
+        '&lt;option value="yes">Yes&lt;/option></textarea>' +
+        '<table id="teacherNative"><tbody><tr id="teacherName"><td>Student Name</td><td>Example</td></tr>' +
+        '<tr id="teacherAge"><td>Age</td><td>12</td></tr></tbody></table>' +
+        '<table class="iisd-extension-templates" hidden><tbody><tr id="teacherTemplate">' +
+        '<td>Choice</td><td><input name="teacherChoice" value="yes"></td></tr></tbody></table>';
+      var teacherPage = { section: "teacher", anchorLabelId: "label-name" };
+      var teacherFields = [
+        { id: "name", source: "native", labelId: "label-name", rowIds: [] },
+        { id: "age", source: "native", labelId: "label-age", rowIds: [] },
+        { id: "choice", label: "Choice", source: "registered", kind: "student", rowIds: ["teacherTemplate"],
+          optionSource: { optionsKind: "codeset", optionsId: "teacherOptions", codeType: "Choice" } }
+      ];
+      var teacherConfig = { fields: [
+        { id: "age", mode: "hidden", rowClass: "" }, { id: "choice", mode: "readOnly", rowClass: "" },
+        { id: "name", mode: "readOnly", rowClass: "" }
+      ] };
+      api.apply($j, teacherPage, teacherFields, teacherConfig);
+      rows = Array.prototype.map.call(fixture.querySelectorAll("#teacherNative tbody tr"), function (row) { return row.id; });
+      assert(rows.join(",") === "teacherAge,teacherTemplate,teacherName" &&
+        fixture.querySelector('[name="teacherChoice"]').readOnly &&
+        window.getComputedStyle(fixture.querySelector("#teacherAge")).display === "none",
+        "Teacher localized rows and template options must work without a form.");
+      fixture.querySelector("#teacherNative tbody").insertAdjacentHTML("beforeend",
+        '<tr id="duplicateAge"><td>Age</td><td>Other</td></tr>');
+      var teacherBefore = fixture.innerHTML;
+      var teacherError = "";
+      try { api.apply($j, teacherPage, teacherFields, teacherConfig); } catch (error) { teacherError = error.message; }
+      assert(teacherError.indexOf("ambiguous") !== -1 && fixture.innerHTML === teacherBefore,
+        "Ambiguous teacher labels must fail before modifying the page.");
+
+      fixture.innerHTML = '<table id="emptyTeacher"></table><table class="iisd-extension-templates" hidden><tbody>' +
+        '<tr id="teacher504"><td>CEP</td><td><input name="CEP" value="Yes"></td></tr></tbody></table>';
+      var page504 = { section: "teacher", anchorTableId: "emptyTeacher" };
+      var fields504 = [{ id: "cep", source: "registered", kind: "student", rowIds: ["teacher504"] }];
+      var config504 = { fields: [{ id: "cep", mode: "readOnly", rowClass: "" }] };
+      api.apply($j, page504, fields504, config504);
+      assert(fixture.querySelector("#emptyTeacher #teacher504") &&
+        fixture.querySelector("#emptyTeacher input").readOnly, "Teacher 504 should populate an empty table read-only.");
+      result.textContent = "PASS: order, access, groups, options, teacher pages, submit buttons, form values, anchors, and atomic failure cases";
+    } catch (error) {
+      result.textContent = "FAIL: " + error.message;
+      console.error(error);
+    }
+  };
+  document.head.appendChild(script);
+}());
+</script>

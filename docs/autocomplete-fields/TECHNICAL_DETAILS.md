@@ -1,5 +1,7 @@
 # Implementation Details - jQuery UI Autocomplete for Faculty Fields
 
+> Historical: this describes the retired staff-specific implementation. See [current staff CodeSet guidance](../faculty_demographics/field-mappings-and-runtime.md#codeset-backed-fields).
+
 ## Architecture Overview
 
 ### Component Interaction Diagram

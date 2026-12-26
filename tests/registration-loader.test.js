@@ -8,7 +8,7 @@ const scripts = path.join(root, "IISD_Configuration/web_root/admin/iisd_configur
 const notices = [];
 const context = { window: {}, console: { warn() {}, info(message) { notices.push(message); } } };
 vm.runInNewContext(fs.readFileSync(path.join(scripts, "registrations.js"), "utf8"), context);
-const loader = context.window.IISDRegistrations;
+const loader = context.window.IISDGenericRegistrations;
 
 function field(name, overrides) {
   return Object.assign({
@@ -217,42 +217,4 @@ loader.load({
     "A missing registration index must remain an error");
 });
 
-for (const script of ["student-settings.js", "staff-settings.js"]) {
-  const source = fs.readFileSync(path.join(scripts, script), "utf8");
-  function extract(name, nextName) {
-    const start = source.indexOf(`function ${name}(`);
-    const end = source.indexOf(`function ${nextName}(`, start);
-    assert(start >= 0 && end > start);
-    return source.slice(start, end);
-  }
-  const fields = definition();
-  loader.merge([manifest([field("Extra")])], "student-demographics", fields, []);
-  const buttons = [];
-  function element(tag) {
-    return {
-      append() { return this; }, empty() { return this; }, text() { return this; },
-      attr() { return this; }, prop(name, value) { this[name] = value; return this; },
-      on(name, callback) { this[name] = callback; return this; }
-    };
-  }
-  const scope = {
-    window: {},
-    teacherDefinition: null,
-    config: { additionalFields: [], order: [] },
-    extensionFields: fields.extensionFields, studentFields: fields.studentFields,
-    $catalogBody: element("tbody"), $status: element("status"),
-    $j(tag) { const result = element(tag); if (tag === "<button>") buttons.push(result); return result; },
-    getMappingOrderKey(mapping) { return "mapping:" + mapping.orderId; },
-    renderOrder() {}, renderColumnGroups() {}, persistToField() {}, addMichiganGeneralMappingsToGroup() {},
-    setStatus() {}
-  };
-  vm.runInNewContext(extract("addMapping", "addColumnGroup") +
-    extract("renderExtensionCatalog", "addSubmitButton") +
-    "renderExtensionCatalog();", scope);
-  assert.strictEqual(buttons.length, 1, `${script}: registered field must be available to add`);
-  buttons[0].click();
-  assert.strictEqual(scope.config.additionalFields[0].field, "Extra");
-  assert.strictEqual(scope.config.order.length, 1);
-  assert.strictEqual(buttons[0].disabled, true);
-}
 console.log("Registration loader checks passed.");

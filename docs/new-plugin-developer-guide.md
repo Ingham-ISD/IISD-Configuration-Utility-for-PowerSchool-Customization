@@ -34,6 +34,8 @@ IISD Configuration currently recognizes these registration page keys:
 | `student-emergency` | Student Medical Contacts |
 | `staff-new` | New Staff Member |
 | `staff-edit` | Staff Demographics |
+| `teacher-student-demo` | Teacher Student Demographics |
+| `teacher-student-504` | Teacher Student 504 |
 
 The provider-authored horizontal group in this guide is supported on **student pages**. For faculty fields, provide matching complete rows on both `staff-new` and `staff-edit`; see the [staff registration example](../IISD_Staff_Extensions/web_root/admin/iisd_configuration/registrations/registration_IISD_Staff_Extensions.json).
 
@@ -213,9 +215,9 @@ The optional [Registration Builder](../RegistrationBuilder/README.md) can genera
 
 1. Create a PowerSchool plugin ZIP using your district's packaging procedure. The ZIP root must contain `plugin.xml`, `user_schema_root`, and `web_root`; do not wrap them in an extra `Example_Care` folder.
 2. Have the administrator install and enable your plugin and the compatible IISD Configuration plugin in the test instance.
-3. Ask the administrator to open **IISD Config Settings > Plugin Registrations**, browse for `registration_Example_Care.json` or enter its exact filename, add it, and save. Your plugin should not ship a replacement for the shared index.
+3. Ask the administrator to open **IISD Configuration > Plugin Registrations**, browse for `registration_Example_Care.json` or enter its exact filename, add it, and save. Your plugin should not ship a replacement for the shared index.
 4. Verify that the selected registration remains present after reloading the page. The saved list is stored in a PowerSchool preference and supersedes the packaged index.
-5. Open **Student Medical Contacts Settings**, find the three fields in the available additional-field catalog, and select **Add to mappings** for the fields to show. Save the configuration. Adding one of the two group members creates the group.
+5. In **IISD Configuration**, select the Student section and Student Medical Contacts page. Find the three fields in Available fields and add the fields to show. Save the configuration. Adding one of the two group members creates the group.
 
 <!--
 ![Plugin Registrations page with a registration selected](screenshots/plugin-registrations.png)

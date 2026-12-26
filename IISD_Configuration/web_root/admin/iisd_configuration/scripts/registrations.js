@@ -1,4 +1,4 @@
-window.IISDRegistrations = (function () {
+window.IISDGenericRegistrations = (function () {
   "use strict";
 
   var directory = "/admin/iisd_configuration/registrations/";
@@ -6,11 +6,7 @@ window.IISDRegistrations = (function () {
   var identifierPattern = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
   var fieldIdPattern = /^[A-Za-z][A-Za-z0-9_.-]{0,127}$/;
   var rowPattern = /^[A-Za-z][A-Za-z0-9_-]{0,159}$/;
-  var pagePaths = {
-    "staff-new": true, "staff-edit": true, "student-demographics": true,
-    "student-edittransfer1": true, "student-emergency": true, "teacher-student-demo": true,
-    "teacher-student-504": true
-  };
+  var pageIdPattern = /^[a-z][a-z0-9-]{0,79}$/;
 
   function key(field) {
     return (field.source || "extension").toLowerCase() + ":" +
@@ -26,16 +22,14 @@ window.IISDRegistrations = (function () {
       throw new Error("Invalid CodeSet registrations.");
     }
     (manifest.codeSets || []).forEach(function (entry) {
-      var isStudent = entry && typeof entry.page === "string" &&
-        (entry.page.indexOf("student-") === 0 || entry.page === "teacher-student-demo");
+      var isStudent = entry && typeof entry.page === "string" && pageIdPattern.test(entry.page);
       if (!entry || typeof entry.key !== "string" || !identifierPattern.test(entry.key) ||
         (!isStudent && (typeof entry.legacyLabel !== "string" || !entry.legacyLabel.trim() || entry.legacyLabel.length > 200)) ||
         typeof entry.field !== "string" || !identifierPattern.test(entry.field) ||
         typeof entry.optionsId !== "string" || !rowPattern.test(entry.optionsId) ||
         (typeof entry.codeType !== "undefined" &&
           (typeof entry.codeType !== "string" || !entry.codeType.trim() || entry.codeType.length > 200)) ||
-        (isStudent && ((entry.page !== "student-demographics" && entry.page !== "teacher-student-demo") ||
-          (entry.optionsKind !== "codeset" && entry.optionsKind !== "datalist") ||
+        (isStudent && ((entry.optionsKind !== "codeset" && entry.optionsKind !== "datalist") ||
           (entry.optionsKind === "codeset" && !entry.codeType) ||
           (entry.optionsKind === "datalist" && (typeof entry.listLabel !== "string" ||
             !entry.listLabel.trim() || entry.listLabel.length > 200)))) ||
@@ -47,7 +41,7 @@ window.IISDRegistrations = (function () {
         throw new Error("Invalid CodeSet registration.");
       }
       if (isStudent) {
-        if (!manifest.pages[entry.page] || !manifest.fields.some(function (field) {
+        if (!Object.prototype.hasOwnProperty.call(manifest.pages, entry.page) || !manifest.fields.some(function (field) {
           return field && field.source === entry.source && typeof field.field === "string" &&
             field.field.toLowerCase() === entry.field.toLowerCase() &&
             (entry.source !== "extension" || (typeof field.table === "string" &&
@@ -65,7 +59,7 @@ window.IISDRegistrations = (function () {
       }
     });
     Object.keys(manifest.pages).forEach(function (page) {
-      if (!Object.prototype.hasOwnProperty.call(pagePaths, page) ||
+      if (!pageIdPattern.test(page) ||
         typeof manifest.pages[page] !== "string" ||
         !/^\/[A-Za-z0-9_./-]+\.txt$/.test(manifest.pages[page]) ||
         manifest.pages[page].indexOf("..") !== -1 || manifest.pages[page].indexOf("//") !== -1) {
@@ -106,7 +100,7 @@ window.IISDRegistrations = (function () {
     (manifest.columnGroups || []).forEach(function (group) {
       if (!group || typeof group.id !== "string" || !/^group-[A-Za-z0-9_-]{1,73}$/.test(group.id) ||
         typeof group.page !== "string" ||
-        (group.page.indexOf("student-") !== 0 && group.page !== "teacher-student-demo") ||
+        !pageIdPattern.test(group.page) ||
         !Object.prototype.hasOwnProperty.call(manifest.pages, group.page) ||
         typeof group.label !== "string" || !group.label.trim() || group.label.length > 200 ||
         group.layout !== "horizontal" || typeof group.containerId !== "string" ||
@@ -377,7 +371,7 @@ window.IISDRegistrations = (function () {
       loadIndex(index);
       return;
     }
-    $j.ajax({ url: directory + "index.json", dataType: "json", cache: false })
+    $j.ajax({ url: "/admin/iisd_configuration/registrations/index.json", dataType: "json", cache: false })
       .done(loadIndex)
       .fail(function () {
         report("Registration index could not be loaded.");

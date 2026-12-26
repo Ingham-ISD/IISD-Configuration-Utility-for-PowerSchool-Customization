@@ -1,7 +1,5 @@
 <!--NoLink-->
-<textarea id="iisd-teacher-student-504-config" hidden>~[pref:iisd_teacher_student_504_config]</textarea>
-<textarea id="iisd-teacher-student-504-registration-snapshot"
-  hidden>~[pref:iisd_teacher_student_504_registrations]</textarea>
+<textarea id="iisd-generic-teacher-snapshot" hidden>~[pref:iisd_generic_teacher_snapshot]</textarea>
 <div hidden>
   <table id="iisd-teacher-student-504-templates" class="linkDescList iisd-extension-templates">
     <tr id="iisdStudent_cep">
@@ -94,7 +92,7 @@
     </tr>
   </table>
 </div>
-<script src="/admin/iisd_configuration/scripts/teacher-student-504-definition.js?v=26.12.171"></script>
-<script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.171"></script>
-<script src="/admin/iisd_configuration/scripts/group-layout.js?v=26.12.171"></script>
-<script src="/admin/iisd_configuration/scripts/student-edit.js?v=26.12.171"></script>
+<script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.176"></script>
+<script src="/admin/iisd_configuration/scripts/generic-pages.js?v=26.12.176"></script>
+<script src="/admin/iisd_configuration/scripts/group-layout.js?v=26.12.176"></script>
+<script src="/admin/iisd_configuration/scripts/generic-runtime.js?v=26.12.176"></script>

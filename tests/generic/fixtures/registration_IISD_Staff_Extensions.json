@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "plugin": "IISD_Staff_Extensions",
+  "pages": {
+    "staff-new": "/admin/faculty/new.iisd_staff_extensions.content.footer.txt",
+    "staff-edit": "/admin/faculty/edit.iisd_staff_extensions.content.footer.txt"
+  },
+  "codeSets": [
+    { "key": "title", "legacyLabel": "Title", "source": "standard", "field": "title", "rowId": "editPageTRTitle", "validationKey": "teachers.title", "optionsId": "iisd-faculty-code-sets-title", "codeType": "IISD Faculty Title" },
+    { "key": "department", "legacyLabel": "Department", "source": "extension", "table": "U_IISD_Teachers", "field": "Department", "optionsId": "iisd-faculty-code-sets-dept", "codeType": "IISD Faculty Dept" },
+    { "key": "program", "legacyLabel": "Program", "source": "extension", "table": "U_IISD_Teachers", "field": "Program", "optionsId": "iisd-faculty-code-sets-program", "codeType": "IISD Faculty Program" },
+    { "key": "supervised_by", "legacyLabel": "Supervised By", "source": "extension", "table": "U_IISD_Teachers", "field": "Supervised_By", "optionsId": "iisd-faculty-code-sets-sprvsr", "codeType": "IISD Faculty Sprvsr" }
+  ],
+  "fields": [
+    {
+      "id": "iisd.staff.supervised_by",
+      "label": "Supervised By",
+      "source": "extension",
+      "field": "Supervised_By",
+      "table": "U_IISD_Teachers",
+      "dbTableName": "U_IISD_SchoolStaff",
+      "coreTable": "SchoolStaff",
+      "alternateCoreTable": "Teachers",
+      "rows": { "staff-new": "iisdExtension_u_iisd_teachers_supervised_by", "staff-edit": "iisdExtension_u_iisd_teachers_supervised_by" }
+    },
+    {
+      "id": "iisd.staff.program",
+      "label": "Program",
+      "source": "extension",
+      "field": "Program",
+      "table": "U_IISD_Teachers",
+      "dbTableName": "U_IISD_Users",
+      "coreTable": "Users",
+      "alternateCoreTable": "Teachers",
+      "rows": { "staff-new": "iisdExtension_u_iisd_teachers_program", "staff-edit": "iisdExtension_u_iisd_teachers_program" }
+    },
+    {
+      "id": "iisd.staff.department",
+      "label": "Department",
+      "source": "extension",
+      "field": "Department",
+      "table": "U_IISD_Teachers",
+      "dbTableName": "U_IISD_Users",
+      "coreTable": "Users",
+      "alternateCoreTable": "Teachers",
+      "rows": { "staff-new": "iisdExtension_u_iisd_teachers_department", "staff-edit": "iisdExtension_u_iisd_teachers_department" }
+    },
+    {
+      "id": "iisd.staff.smartid",
+      "label": "SMARTID",
+      "source": "extension",
+      "field": "SMARTID",
+      "table": "U_IISD_Teachers",
+      "dbTableName": "U_IISD_Users",
+      "coreTable": "Users",
+      "alternateCoreTable": "Teachers",
+      "rows": { "staff-new": "iisdExtension_u_iisd_teachers_smartid", "staff-edit": "iisdExtension_u_iisd_teachers_smartid" }
+    },
+    {
+      "id": "iisd.staff.work_location_secondary",
+      "label": "Work Location Secondary",
+      "source": "extension",
+      "field": "Work_Location_Secondary",
+      "table": "U_IISD_Teachers",
+      "dbTableName": "U_IISD_Users",
+      "coreTable": "Users",
+      "alternateCoreTable": "Teachers",
+      "rows": { "staff-new": "iisdExtension_u_iisd_teachers_work_location_secondary", "staff-edit": "iisdExtension_u_iisd_teachers_work_location_secondary" }
+    },
+    {
+      "id": "iisd.staff.work_location_primary",
+      "label": "Work Location Primary",
+      "source": "extension",
+      "field": "Work_Location_Primary",
+      "table": "U_IISD_Teachers",
+      "dbTableName": "U_IISD_Users",
+      "coreTable": "Users",
+      "alternateCoreTable": "Teachers",
+      "rows": { "staff-new": "iisdExtension_u_iisd_teachers_work_location_primary", "staff-edit": "iisdExtension_u_iisd_teachers_work_location_primary" }
+    },
+    {
+      "id": "iisd.staff.mobile_carrier",
+      "label": "Mobile Carrier",
+      "source": "extension",
+      "field": "mobile_carrier",
+      "table": "U_IISD_Teachers",
+      "dbTableName": "U_IISD_Users",
+      "coreTable": "Users",
+      "alternateCoreTable": "Teachers",
+      "rows": { "staff-new": "iisdExtension_u_iisd_teachers_mobile_carrier", "staff-edit": "iisdExtension_u_iisd_teachers_mobile_carrier" }
+    },
+    {
+      "id": "iisd.staff.mobile_phone",
+      "label": "Mobile Phone",
+      "source": "extension",
+      "field": "mobile_phone",
+      "table": "U_IISD_Teachers",
+      "dbTableName": "U_IISD_Users",
+      "coreTable": "Users",
+      "alternateCoreTable": "Teachers",
+      "rows": { "staff-new": "iisdExtension_u_iisd_teachers_mobile_phone", "staff-edit": "iisdExtension_u_iisd_teachers_mobile_phone" }
+    }
+  ]
+}

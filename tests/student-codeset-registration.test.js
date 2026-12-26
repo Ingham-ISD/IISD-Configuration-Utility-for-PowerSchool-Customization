@@ -16,7 +16,7 @@ var manifest = eval("(" + read("IISD_Student_Extensions\\web_root\\admin\\iisd_c
 var fragment = read("IISD_Student_Extensions\\web_root\\admin\\students\\generaldemographics.iisd_student_extensions.content.footer.txt");
 function definition() { return { fields: [], studentFields: [], extensionFields: [] }; }
 function merge(data, target, page) {
-  return window.IISDRegistrations.merge([{ filename: "registration_IISD_Student_Extensions.json", data: data }],
+  return window.IISDGenericRegistrations.merge([{ filename: "registration_IISD_Student_Extensions.json", data: data }],
     page || "student-demographics", target, []);
 }
 var target = definition();
@@ -29,11 +29,11 @@ for (var i = 0; i < target.codeSets.length; i++) {
     assert(fragment.indexOf("codetype=" + entry.codeType + ";") !== -1, "The registered CodeType must match the fragment");
   }
 }
-assert(window.IISDRegistrations.findCodeSet(target, { source: "student", field: "HOME_ROOM" }).optionsKind === "datalist",
+assert(window.IISDGenericRegistrations.findCodeSet(target, { source: "student", field: "HOME_ROOM" }).optionsKind === "datalist",
   "Student field lookup must be case insensitive");
-assert(window.IISDRegistrations.findCodeSet(target, { source: "extension", table: "s_mi_stu_gc_x", field: "IMMCountryOfBirth" }).codeType === "Country",
+assert(window.IISDGenericRegistrations.findCodeSet(target, { source: "extension", table: "s_mi_stu_gc_x", field: "IMMCountryOfBirth" }).codeType === "Country",
   "Extension field lookup must use registered names");
-assert(!window.IISDRegistrations.findCodeSet(target, { source: "student", field: "unknown" }),
+assert(!window.IISDGenericRegistrations.findCodeSet(target, { source: "student", field: "unknown" }),
   "Unregistered fields must not acquire an option source");
 target = definition();
 assert(!merge(manifest, target, "student-emergency").length && !target.codeSets.length,
@@ -50,7 +50,7 @@ var vendor = {
 };
 target = definition();
 assert(!merge(vendor, target).length && target.codeSets.length === 1 &&
-  window.IISDRegistrations.findCodeSet(target, { source: "extension", table: "u_vendor_data", field: "favorite" }).codeType === "Vendor Choices",
+  window.IISDGenericRegistrations.findCodeSet(target, { source: "extension", table: "u_vendor_data", field: "favorite" }).codeType === "Vendor Choices",
   "A provider-defined CodeSet and legacy database table name must work without built-in field names");
 vendor.codeSets[0].optionsKind = "unknown";
 assert(merge(vendor, definition()).length, "Unknown option sources must be rejected");
@@ -65,7 +65,7 @@ vendor.codeSets.push(vendor.codeSets[0]);
 assert(merge(vendor, definition()).some(function (error) { return error.indexOf("duplicate CodeSet") !== -1; }),
   "Duplicate option sources must be rejected");
 target = definition();
-assert(!window.IISDRegistrations.merge([], "student-demographics", target, []).length &&
-  !window.IISDRegistrations.findCodeSet(target, { source: "student", field: "home_room" }),
+assert(!window.IISDGenericRegistrations.merge([], "student-demographics", target, []).length &&
+  !window.IISDGenericRegistrations.findCodeSet(target, { source: "student", field: "home_room" }),
   "Missing providers must not enable an unregistered option source");
 WScript.Echo("Student option registration checks passed.");

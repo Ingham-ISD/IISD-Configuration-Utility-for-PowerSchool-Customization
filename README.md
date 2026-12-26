@@ -1,35 +1,22 @@
 # IISD Configuration
 
-PowerSchool SIS plugins for configuring field order, groups, and access on staff and student pages, including New Staff Member, Staff Demographics, student Demographics, Edit Current Enrollment, and Medical Contacts.
+PowerSchool SIS plugins for configuring supported student, staff, and teacher pages. A single settings page uses a page catalog and provider registrations to arrange fields and groups and set their display modes.
 
-## Getting started
+Install the main plugin and the relevant extension providers together; see the [installation guide](docs/installation-guide.md). Before upgrading, back up existing settings and registrations. **Legacy module settings and exports are not migrated**: recreate those layouts in the new editor. Existing generic POC settings use the same preferences.
 
-For step-by-step installation and initial setup, see the [installation guide](docs/installation-guide.md).
+Hidden and client-side read-only fields are presentation controls, not security restrictions. Hidden controls can still be submitted.
 
-Install the main `IISD_Configuration` plugin with the relevant staff or student extension plugin. In **IISD Config Settings > Plugin Registrations**, add and save the extension's registration file; then add its fields to the appropriate settings page. Registration does not install or enable a plugin. See the [configuration and integration reference](docs/configuration-reference.md) for registration, packaging, and deployment.
+## Packages and documentation
 
-**Before upgrading:** Back up the deployed registration index and configuration. Existing current enrollment settings and exports require [migration](docs/student_edittransfer1/architecture.md#upgrading-an-existing-configuration). Verify schema ownership, data, labels, and saved settings in a non-production SIS before upgrading or uninstalling a plugin.
+- `IISD_Configuration/`: shared catalog, settings, runtime, and administrator-page hooks.
+- `IISD_Staff_Extensions/`: staff schema and provider controls.
+- `IISD_Student_Extensions/`: student schema, provider controls, teacher hooks, and District Home layout.
+- [Configuration and integration reference](docs/configuration-reference.md): registration, preferences, package builds, and upgrade precautions.
+- [Architecture](docs/architecture.md) and [field mappings](docs/field-mappings-and-runtime.md).
+- [New provider guide](docs/new-plugin-developer-guide.md), [conversion guide](docs/existing-plugin-conversion-guide.md), and [Registration Builder](RegistrationBuilder/README.md).
 
-Hidden and client-side read-only fields are presentation controls, not security restrictions; hidden fields remain enabled and can be submitted.
-
-## Packages
-
-- `IISD_Configuration/` — settings, field catalogs, and shared runtime.
-- `IISD_Staff_Extensions/` — faculty schema and controls.
-- `IISD_Student_Extensions/` — student schema, controls, and independent district-home layout.
-- [Registration Builder](RegistrationBuilder/README.md) — generates registration metadata for compatible plugins.
-
-## Documentation
-
-- [Configuration and integration reference](docs/configuration-reference.md) — registration, package layout, runtime behavior, and packaging.
-- [Architecture](docs/architecture.md) and [field mappings and runtime](docs/field-mappings-and-runtime.md) — project-wide design and validation.
-- [Faculty demographics](docs/faculty_demographics/architecture.md) and its [mapping contract](docs/faculty_demographics/field-mappings-and-runtime.md).
-- [Student demographics](docs/student_demographics/architecture.md) and [current enrollment](docs/student_edittransfer1/architecture.md).
-- [New plugin developer guide](docs/new-plugin-developer-guide.md) and [existing plugin conversion guide](docs/existing-plugin-conversion-guide.md).
-- [Faculty autocomplete documentation](docs/autocomplete-fields/README.md).
-- [Screenshot guide](docs/screenshots/README.md) — suggested captures and how to add them.
-- [Repository skills](docs/skills.md) — available page-creation skills and their intended use.
+Validate installation, upgrade, page rendering, and data submission in a non-production PowerSchool instance before deployment.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+[MIT License](LICENSE).

@@ -43,34 +43,18 @@ if (Test-Path -LiteralPath $archivePath) {
 
 $cacheVersionFiles = @(
     @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\registrations.html"; Count = 2; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\adminportal\settings_staff_demographics.html"; Count = 4; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\staff-settings.js"; Count = 1; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\staff-edit.js"; Count = 1; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\adminportal\settings_student_demographics.html"; Count = 4; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\adminportal\settings_student_edittransfer1.html"; Count = 4; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\adminportal\settings_student_emergency.html"; Count = 4; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\teacherportal\settings_student_demo.html"; Count = 4; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\teacherportal\settings_student_504.html"; Count = 4; Packaged = $true },
+    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\generic-settings.html"; Count = 3; Packaged = $true },
     # This provider fragment references scripts owned by IISD_Configuration but is packaged separately.
-    @{ Path = "IISD_Student_Extensions\web_root\teachers\studentpages\demo.iisd_configuration.content.footer.txt"; Count = 5; Packaged = $false },
+    @{ Path = "IISD_Student_Extensions\web_root\teachers\studentpages\demo.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $false },
     @{ Path = "IISD_Student_Extensions\web_root\teachers\studentpages\504.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $false },
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-settings.js"; Count = 1; Packaged = $true },
-    @{ Path = "IISD_Configuration\web_root\admin\iisd_configuration\scripts\student-edit.js"; Count = 1; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\students\generaldemographics.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\students\edittransfer1.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\students\emergency.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\faculty\edit.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $true },
     @{ Path = "IISD_Configuration\web_root\admin\faculty\new.iisd_configuration.content.footer.txt"; Count = 4; Packaged = $true }
 )
-$documentationFiles = @(
-    "docs\architecture.md",
-    "docs\field-mappings-and-runtime.md",
-    "docs\faculty_demographics\architecture.md",
-    "docs\faculty_demographics\field-mappings-and-runtime.md"
-)
 if ($Project -ne "IISD_Configuration") {
     $cacheVersionFiles = @()
-    $documentationFiles = @()
 }
 $updatedFiles = @{}
 $originalFiles = @{}
@@ -91,13 +75,6 @@ foreach ($cacheFile in $cacheVersionFiles) {
     }
     $originalFiles[$relativePath] = $content
     $updatedFiles[$relativePath] = $content.Replace($oldReference, $nextReference)
-}
-
-foreach ($relativePath in $documentationFiles) {
-    $path = Join-Path $projectRoot $relativePath
-    $content = [System.IO.File]::ReadAllText($path)
-    $originalFiles[$relativePath] = $content
-    $updatedFiles[$relativePath] = $content.Replace($currentVersion, $nextVersion)
 }
 
 $temporaryArchivePath = Join-Path $projectRoot ".${Project}_v$nextVersion.building.zip"
@@ -160,31 +137,16 @@ try {
             "MessageKeys/$($Project.ToLowerInvariant()).US_en.properties",
             "pagecataloging/iisdConfiguration.json",
             "web_root/admin/iisd_configuration/registrations.html",
-            "web_root/admin/iisd_configuration/adminportal/settings_staff_demographics.html",
-            "web_root/admin/iisd_configuration/scripts/settings-import-export.js",
+            "web_root/admin/iisd_configuration/generic-settings.html",
+            "web_root/admin/iisd_configuration/generic-page-catalog.json",
+            "web_root/admin/iisd_configuration/scripts/generic-pages.js",
+            "web_root/admin/iisd_configuration/scripts/generic-settings.js",
+            "web_root/admin/iisd_configuration/scripts/generic-runtime.js",
             "web_root/admin/iisd_configuration/scripts/registrations.js",
+            "web_root/admin/iisd_configuration/scripts/registration-settings.js",
             "web_root/admin/iisd_configuration/scripts/group-layout.js",
             "web_root/admin/iisd_configuration/registrations/index.json",
-            "web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json",
-            "web_root/admin/iisd_configuration/scripts/staff-demographics-definition.js",
-            "web_root/admin/iisd_configuration/scripts/staff-settings.js",
-            "web_root/admin/iisd_configuration/scripts/staff-edit.js",
             "web_root/wildcards/iisd_configuration_styles.txt",
-            "web_root/admin/iisd_configuration/adminportal/settings_student_demographics.html",
-            "web_root/admin/iisd_configuration/adminportal/settings_student_district_home.html",
-            "web_root/admin/iisd_configuration/teacherportal/settings_student_demo.html",
-            "web_root/admin/iisd_configuration/teacherportal/settings_student_504.html",
-            "web_root/admin/iisd_configuration/scripts/student-demographics-definition.js",
-            "web_root/admin/iisd_configuration/scripts/teacher-student-demo-definition.js",
-            "web_root/admin/iisd_configuration/scripts/teacher-student-504-definition.js",
-            "web_root/admin/iisd_configuration/scripts/teacher-student-demo-edit.js",
-            "web_root/admin/iisd_configuration/adminportal/settings_student_edittransfer1.html",
-            "web_root/admin/iisd_configuration/scripts/student-edittransfer1-definition.js",
-            "web_root/admin/iisd_configuration/adminportal/settings_student_emergency.html",
-            "web_root/admin/iisd_configuration/scripts/student-emergency-definition.js",
-            "web_root/admin/iisd_configuration/scripts/student-settings.js",
-            "web_root/admin/iisd_configuration/scripts/student-edit.js",
-            "web_root/admin/iisd_configuration/student-demographics-default-column-groups.json",
             "web_root/admin/faculty/edit.iisd_configuration.content.footer.txt",
             "web_root/admin/faculty/new.iisd_configuration.content.footer.txt",
             "web_root/admin/students/generaldemographics.iisd_configuration.content.footer.txt",
@@ -212,6 +174,7 @@ try {
                     "web_root/admin/students/emergency.iisd_student_extensions.content.footer.txt",
                     "web_root/admin/students/district/home.iisd_student_extensions.content.footer.txt",
                     "web_root/teachers/studentpages/504.html",
+                    "web_root/teachers/studentpages/demo.iisd_configuration.content.footer.txt",
                     "web_root/teachers/studentpages/504.iisd_configuration.content.footer.txt"
                 )
             }
@@ -222,24 +185,17 @@ try {
             }
         }
 
-        $groupFiles = @()
         if ($Project -eq "IISD_Configuration") {
-            $groupFiles = @(
-                "web_root/admin/iisd_configuration/staff-demographics-default-column-groups.json",
-                "web_root/admin/iisd_configuration/student-demographics-default-column-groups.json"
-            )
-        }
-        foreach ($groupFile in $groupFiles) {
-            $defaultGroupsEntry = $archive.GetEntry($groupFile)
-            $defaultGroupsReader = [System.IO.StreamReader]::new($defaultGroupsEntry.Open())
+            $catalogEntry = $archive.GetEntry("web_root/admin/iisd_configuration/generic-page-catalog.json")
+            $catalogReader = [System.IO.StreamReader]::new($catalogEntry.Open())
             try {
-                $defaultGroupsConfig = $defaultGroupsReader.ReadToEnd() | ConvertFrom-Json
+                $catalog = $catalogReader.ReadToEnd() | ConvertFrom-Json
             }
             finally {
-                $defaultGroupsReader.Dispose()
+                $catalogReader.Dispose()
             }
-            if ($defaultGroupsConfig.version -ne 1 -or $null -eq $defaultGroupsConfig.groups) {
-                throw "$groupFile must contain version 1 and a groups array."
+            if ($catalog.version -ne 1 -or $null -eq $catalog.pages -or $catalog.pages -isnot [array]) {
+                throw "Generic page catalog must contain version 1 and a pages array."
             }
         }
 

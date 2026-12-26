@@ -1,5 +1,7 @@
 # jQuery UI Autocomplete for Faculty Fields
 
+> Historical documentation for the retired staff-specific implementation. For current behavior, see the [staff CodeSet guidance](../faculty_demographics/field-mappings-and-runtime.md#codeset-backed-fields). The documents in this folder do not describe the integrated generic runtime.
+
 ## Overview
 
 This feature converts the faculty edit/new page dropdown fields (Department, Program, Supervised By) from static selects to searchable autocomplete text fields with admin-configurable validation.
