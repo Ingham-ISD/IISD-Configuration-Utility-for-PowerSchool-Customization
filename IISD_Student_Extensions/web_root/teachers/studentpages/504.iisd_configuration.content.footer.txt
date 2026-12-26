@@ -92,7 +92,7 @@
     </tr>
   </table>
 </div>
-<script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.176"></script>
-<script src="/admin/iisd_configuration/scripts/generic-pages.js?v=26.12.176"></script>
-<script src="/admin/iisd_configuration/scripts/group-layout.js?v=26.12.176"></script>
-<script src="/admin/iisd_configuration/scripts/generic-runtime.js?v=26.12.176"></script>
+<script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.177"></script>
+<script src="/admin/iisd_configuration/scripts/generic-pages.js?v=26.12.177"></script>
+<script src="/admin/iisd_configuration/scripts/group-layout.js?v=26.12.177"></script>
+<script src="/admin/iisd_configuration/scripts/generic-runtime.js?v=26.12.177"></script>

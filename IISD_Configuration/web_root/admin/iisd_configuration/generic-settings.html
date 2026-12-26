@@ -6,7 +6,8 @@
   ~[wc:commonscripts]
   <link href="/images/css/screen.css" rel="stylesheet" media="screen">
   <style>
-    #iisd-generic-student-preferences {
+    #iisd-generic-student-preferences,
+    #iisd-generic-district-preferences {
       box-sizing: border-box;
       width: 100%;
       min-width: 0;
@@ -16,12 +17,15 @@
     }
 
     #iisd-generic-student-preferences p,
-    #iisd-generic-student-preferences label {
+    #iisd-generic-student-preferences label,
+    #iisd-generic-district-preferences p,
+    #iisd-generic-district-preferences label {
       width: auto;
       max-width: none;
     }
 
-    #iisd-generic-student-preferences label {
+    #iisd-generic-student-preferences label,
+    #iisd-generic-district-preferences label {
       display: inline;
       float: none;
     }
@@ -197,9 +201,9 @@
     [/if#MISCACCESS]
   </div>
   <textarea id="iisd-registration-preference" hidden>~[pref:iisd_registration_index]</textarea>
-  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.176"></script>
-  <script src="/admin/iisd_configuration/scripts/generic-pages.js?v=26.12.176"></script>
-  <script src="/admin/iisd_configuration/scripts/generic-settings.js?v=26.12.176"></script>
+  <script src="/admin/iisd_configuration/scripts/registrations.js?v=26.12.177"></script>
+  <script src="/admin/iisd_configuration/scripts/generic-pages.js?v=26.12.177"></script>
+  <script src="/admin/iisd_configuration/scripts/generic-settings.js?v=26.12.177"></script>
   ~[wc:admin_footer_css]
 </body>
 

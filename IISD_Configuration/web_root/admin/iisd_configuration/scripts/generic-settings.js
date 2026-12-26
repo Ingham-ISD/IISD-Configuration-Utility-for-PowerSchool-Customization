@@ -46,6 +46,16 @@ require(["jquery"], function ($j) {
   var resetPending = false;
   var draggedEntry = null;
   var legalEnabled, contactsDisabled, actEnabled, initialLegalEnabled, initialContactsDisabled, initialActEnabled;
+  var returnSelectionKey = "iisd-generic-settings-return-selection";
+
+  window.addEventListener("pageshow", function (event) {
+    if (!event.persisted) return;
+    try {
+      window.sessionStorage.removeItem(returnSelectionKey);
+    } catch (error) {
+      fail("Could not clear the saved page selection: " + error.message);
+    }
+  });
 
   function fail(message) {
     $status.text(message);
@@ -620,6 +630,13 @@ require(["jquery"], function ($j) {
       $legalValue.val(legalEnabled ? "1" : "0").prop("disabled", legalEnabled === initialLegalEnabled);
       $contactsValue.val(contactsDisabled ? "1" : "0").prop("disabled", contactsDisabled === initialContactsDisabled);
       $actValue.val(actEnabled ? "true" : "false").prop("disabled", actEnabled === initialActEnabled);
+      try {
+        window.sessionStorage.setItem(returnSelectionKey, JSON.stringify({
+          section: $section.val(), page: currentPage ? currentPage.id : ""
+        }));
+      } catch (error) {
+        throw new Error("Could not remember the selected page: " + error.message);
+      }
     } catch (error) {
       event.preventDefault();
       $status.text(error.message);
@@ -769,7 +786,15 @@ require(["jquery"], function ($j) {
         var teacherPages = catalog.pages.filter(function (page) { return page.section === "teacher"; });
         function loadTeacher(index) {
           if (index === teacherPages.length) {
-            $section.val("student").prop("disabled", false);
+            var storedSelection = window.sessionStorage.getItem(returnSelectionKey);
+            var selection = storedSelection ? JSON.parse(storedSelection) : null;
+            window.sessionStorage.removeItem(returnSelectionKey);
+            var section = selection && ["student", "staff", "teacher"].indexOf(selection.section) !== -1
+              ? selection.section : "student";
+            if (selection && catalog.pages.some(function (page) {
+              return page.section === section && page.id === selection.page;
+            })) selectedPages[section] = selection.page;
+            $section.val(section).prop("disabled", false);
             selectSection();
             return;
           }

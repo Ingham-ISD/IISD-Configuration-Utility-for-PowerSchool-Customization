@@ -15,6 +15,12 @@ test("settings page loads the saved preference into the submitted configuration"
   assert.doesNotMatch(html, /<th[^>]*>Row class<\/th>/);
 });
 
+test("district preference label can use the available width", () => {
+  const html = fs.readFileSync(path.join(scripts, "../generic-settings.html"), "utf8");
+  assert.match(html, /#iisd-generic-district-preferences label\s*\{\s*width:\s*auto;\s*max-width:\s*none;/);
+  assert.match(html, /#iisd-generic-district-preferences label\s*\{\s*display:\s*inline;\s*float:\s*none;/);
+});
+
 test("navigation links to generic settings with its packaged message key", () => {
   const root = path.join(__dirname, "../../IISD_Configuration");
   const catalog = JSON.parse(fs.readFileSync(path.join(root, "pagecataloging/iisdConfiguration.json"), "utf8"));
@@ -121,7 +127,15 @@ function editor(saved, options = {}) {
   $j("#iisd-generic-legal-current").val(options.legal || "");
   $j("#iisd-generic-contacts-current").val(options.contacts || "");
   $j("#iisd-generic-act-current").val(options.act || "");
+  const storage = options.storage || new Map();
+  const events = {};
   const window = { confirm() { return options.confirm !== false; }, prompt() { return options.groupName === undefined ? "Test group" : options.groupName; },
+    sessionStorage: {
+      getItem(key) { return storage.has(key) ? storage.get(key) : null; },
+      setItem(key, value) { storage.set(key, value); },
+      removeItem(key) { storage.delete(key); }
+    },
+    addEventListener(name, callback) { events[name] = callback; },
     IISDGenericRegistrations: { validateManifest() {}, load($, id, definition, mappings, callback) {
       if (options.deferPage === id) options.pendingLoads.push(callback);
       else if (options.failPage === id) callback(["Registration unavailable."], null);
@@ -171,8 +185,55 @@ function editor(saved, options = {}) {
   };
   const order = () => body.children.map((item) => item.children[1].textContent.split(" (")[0]);
   return { body, available, row, groupRow, availableRow, remove, add, trigger, save, select, section,
-    importSettings, order, elements };
+    importSettings, order, elements, storage, events };
 }
+
+test("returning after saving restores the selected section and page", () => {
+  const catalog = JSON.parse(fs.readFileSync(path.join(scripts, "../generic-page-catalog.json"), "utf8"));
+  const student = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/registration_IISD_Student_Extensions.json"), "utf8"));
+  const options = { catalog, storage: new Map(),
+    manifests: [{ filename: "registration_IISD_Student_Extensions.json", data: student }] };
+  const ui = editor(null, options);
+  ui.section("teacher");
+  ui.select("teacher-student-504");
+  const saved = ui.save();
+  const restored = editor(saved, options);
+  assert.equal(restored.elements["#iisd-generic-section"].value, "teacher");
+  assert.equal(restored.elements["#iisd-generic-page"].value, "teacher-student-504");
+  assert.ok(restored.row("CEP"));
+  assert.equal(options.storage.size, 0);
+  const fresh = editor(saved, options);
+  assert.equal(fresh.elements["#iisd-generic-section"].value, "student");
+  assert.equal(fresh.elements["#iisd-generic-page"].value, "student-demographics");
+});
+
+test("returning to a cached settings page clears the pending selection", () => {
+  const ui = editor();
+  ui.select("two");
+  ui.save();
+  assert.equal(ui.storage.size, 1);
+  ui.events.pageshow({ persisted: true });
+  assert.equal(ui.storage.size, 0);
+  assert.equal(ui.elements["#iisd-generic-page"].value, "two");
+});
+
+test("returning preserves an empty section and handles a removed page", () => {
+  const storage = new Map();
+  const ui = editor(null, { storage });
+  ui.section("staff");
+  ui.save();
+  const empty = editor(null, { storage });
+  assert.equal(empty.elements["#iisd-generic-section"].value, "staff");
+  assert.equal(empty.elements["#iisd-generic-page"].properties.disabled, true);
+
+  ui.section("student");
+  ui.select("two");
+  ui.save();
+  const catalog = { version: 1, pages: [{ id: "one", label: "One", section: "student",
+    path: "/admin/one.html", anchorRowId: "anchor", fields: [] }] };
+  const removed = editor(null, { storage, catalog });
+  assert.equal(removed.elements["#iisd-generic-page"].value, "one");
+});
 
 test("sections filter pages while preserving unsaved edits and page selections", () => {
   const makePage = (id, section) => ({ id, section, label: id, path: "/admin/" + id + ".html",

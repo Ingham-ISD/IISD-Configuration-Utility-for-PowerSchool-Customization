@@ -4,6 +4,8 @@
 
 Under **System Management > Customizations > IISD Configuration**, choose a Section and Page. Supported pages are Student Demographics, Current Enrollment, Medical Contacts, and District Home; New Staff Member and Staff Demographics; and Teacher Student Demographics and Student 504. District Home exposes its ACT Writing preference; its layout remains in the student provider.
 
+After saving, returning from the confirmation page restores the selected Section and Page in the same browser tab.
+
 Configure field order, groups, display modes, and supported option-source behavior, then save. Native fields cannot be removed, only hidden. Registered fields can be added or removed. Group headers and settings expand together and start collapsed. The settings editor does not provide row-class editing.
 
 Reset restores the original native row order with group styling and headers. If a group's rows are not consecutive in the native order, its rows are left unstyled. Registered fields, provider templates, and additional Submit buttons are excluded. Teacher 504 retains its read-only registered defaults because its provider-created page has no native fields. Save to apply the reset; PowerSchool preferences are not reset. Editing a reset layout activates the editor's configured order.
