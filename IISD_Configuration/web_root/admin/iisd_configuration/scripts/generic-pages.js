@@ -659,11 +659,19 @@ window.IISDGenericPages = (function () {
           first.before(state.header);
         }
       });
+      var nativeRows = $body.children("tr").toArray();
+      Object.keys(groupStates).forEach(function (id) {
+        var state = groupStates[id];
+        var positions = groupsByRow.filter(function (item) { return item.state === state; })
+          .map(function (item) { return nativeRows.indexOf(item.row); });
+        state.contiguous = positions.every(function (position) { return position !== -1; }) &&
+          Math.max.apply(null, positions) - Math.min.apply(null, positions) + 1 === positions.length;
+      });
       var currentState = null;
       var currentHeader = null;
       var currentRows = [];
       function finishNativeGroup() {
-        if (currentRows.length) {
+        if (currentRows.length && currentState.contiguous) {
           styleVerticalGroup((currentHeader ? [currentHeader] : []).concat(currentRows), currentHeader);
         }
         currentState = null;
@@ -686,7 +694,9 @@ window.IISDGenericPages = (function () {
           finishNativeGroup();
           currentState = match.state;
         }
-        currentRows.push($j(row).addClass("iisd-group-member"));
+        var $row = $j(row);
+        if (match.state.contiguous) $row.addClass("iisd-group-member");
+        currentRows.push($row);
       });
       finishNativeGroup();
       var $lastNativeRow = $body.children("tr").filter(function () {

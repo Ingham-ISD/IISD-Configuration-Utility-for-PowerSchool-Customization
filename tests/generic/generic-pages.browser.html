@@ -260,18 +260,47 @@
         "Reset styling must preserve the order of every original native row.");
       var nativeHeader = fixture.querySelector("#nativePhone1").previousElementSibling;
       assert(nativeHeader.textContent === "Phone Numbers" &&
-        nativeHeader.querySelector("th").style.borderTopWidth === "2px" &&
-        fixture.querySelector("#nativePhone1 td").style.borderBottomWidth === "2px" &&
-        fixture.querySelector("#nativePhone2 td").style.borderTopWidth === "2px" &&
+        nativeHeader.querySelector("th").style.borderTopWidth === "" &&
+        fixture.querySelector("#nativePhone1 td").style.borderBottomWidth === "" &&
+        fixture.querySelector("#nativePhone1 td").style.paddingLeft === "" &&
+        fixture.querySelector("#nativePhone2 td").style.borderTopWidth === "" &&
+        !fixture.querySelector("#nativePhone1").classList.contains("iisd-group-member") &&
+        !fixture.querySelector("#nativePhone2").classList.contains("iisd-group-member") &&
         fixture.querySelector("#nativeOther td").style.borderTopWidth === "" &&
         fixture.querySelector("#nativeAddressHeader th").style.borderTopWidth === "2px" &&
         fixture.querySelector("#nativeStreet td").style.borderBottomWidth === "2px" &&
         fixture.querySelector("#nativeTail td").style.borderTopWidth === "2px",
-        "Native group runs, existing headers, and trailing rows must be styled without grouping across other rows.");
+        "Split native groups must remain unstyled while contiguous groups and trailing rows retain their styling.");
       data = new FormData(fixture.querySelector("form"));
       assert(data.get("name") === "native" && data.get("other") === "two" && data.get("tail") === "five" &&
         fixture.querySelectorAll("button[type=submit]").length === 1,
         "Reset styling must preserve native values and not add Submit buttons.");
+      fixture.innerHTML = '<form><table><tbody><tr id="nativeAnchor"><td>Anchor</td></tr>' +
+        '<tr id="nativePhone1"><td>Home</td></tr><tr id="nativePhone2"><td>Mobile</td></tr>' +
+        '<tr id="nativeOther" style="display:none"><td>Other</td></tr>' +
+        '<tr id="nativePhone3"><td>Work</td></tr></tbody></table></form>';
+      var threePhoneFields = [
+        { id: "home", rowIds: ["nativePhone1"], source: "native", defaultGroupId: "phone" },
+        { id: "mobile", rowIds: ["nativePhone2"], source: "native", defaultGroupId: "phone" },
+        { id: "work", rowIds: ["nativePhone3"], source: "native", defaultGroupId: "phone" }
+      ];
+      var phoneOnlyPage = { anchorRowId: "nativeAnchor", defaultGroups: [nativePage.defaultGroups[0]] };
+      api.apply($j, phoneOnlyPage, threePhoneFields,
+        api.defaultConfigForPage(phoneOnlyPage, threePhoneFields, true), true);
+      assert(["nativePhone1", "nativePhone2", "nativePhone3"].every(function (id) {
+        var row = fixture.querySelector("#" + id);
+        return row.querySelector("td").style.borderTopWidth === "" &&
+          row.querySelector("td").style.paddingLeft === "" && !row.classList.contains("iisd-group-member");
+      }), "A hidden intervening row must prevent styling every member, including adjacent members of a split group.");
+      fixture.innerHTML = '<form><table><tbody><tr id="nativeAnchor"><td>Anchor</td></tr>' +
+        '<tr id="nativePhone1"><td>Home</td></tr><tr id="nativePhone2"><td>Mobile</td></tr>' +
+        '<tr id="nativePhone3"><td>Work</td></tr></tbody></table></form>';
+      api.apply($j, phoneOnlyPage, threePhoneFields,
+        api.defaultConfigForPage(phoneOnlyPage, threePhoneFields, true), true);
+      assert(fixture.querySelector("#nativePhone1 td").style.paddingLeft === "2em" &&
+        fixture.querySelector("#nativePhone2 td").style.borderTopWidth === "1px" &&
+        fixture.querySelector("#nativePhone3 td").style.borderBottomWidth === "2px",
+        "Consecutive native group members must still be styled together.");
       fixture.innerHTML = '<form><table><tbody><tr id="beforeDefined"><td>Before</td></tr>' +
         '<tr id="defined"><td><input name="defined" value="a"></td></tr>' +
         '<tr id="trailingFirst"><td>First</td><td><input name="first" value="b"></td></tr>' +

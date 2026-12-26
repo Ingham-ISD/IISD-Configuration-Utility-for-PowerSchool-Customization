@@ -6,7 +6,7 @@ Under **System Management > Customizations > IISD Configuration**, choose a Sect
 
 Configure field order, groups, display modes, and supported option-source behavior, then save. Native fields cannot be removed, only hidden. Registered fields can be added or removed. Group headers and settings expand together and start collapsed. The settings editor does not provide row-class editing.
 
-Reset restores the original native row order with group styling and headers. Registered fields, provider templates, and additional Submit buttons are excluded. Teacher 504 retains its read-only registered defaults because its provider-created page has no native fields. Save to apply the reset; PowerSchool preferences are not reset. Editing a reset layout activates the editor's configured order.
+Reset restores the original native row order with group styling and headers. If a group's rows are not consecutive in the native order, its rows are left unstyled. Registered fields, provider templates, and additional Submit buttons are excluded. Teacher 504 retains its read-only registered defaults because its provider-created page has no native fields. Save to apply the reset; PowerSchool preferences are not reset. Editing a reset layout activates the editor's configured order.
 
 ## Registration and preferences
 
